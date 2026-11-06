@@ -48,9 +48,9 @@ public class ClusterProperties {
 	@Setter
 	@Getter
 	public static class ReplicationProperties {
-		private int n = 3;
-		private int w = 2;
-		private int r = 2;
+		private int n = 5;
+		private int w = 3;
+		private int r = 3;
 	}
 
 	@Setter

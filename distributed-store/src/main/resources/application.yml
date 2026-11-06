@@ -13,9 +13,9 @@ kv:
     seed-urls: ${seedUrls:}
     gossip-interval-ms: 5000
   replication:
-    n: 3
-    w: 2
-    r: 2
+    n: 5
+    w: 3
+    r: 3
   client:
     timeout-ms: 500
   read-repair:
