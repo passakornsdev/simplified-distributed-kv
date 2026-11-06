@@ -1,10 +1,14 @@
-package edu.uw.tcss5622.distributed_store.cluster;
+package edu.uw.tcss5622.distributed_store.httpclient;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
+import edu.uw.tcss5622.distributed_store.cluster.ClusterConfig;
+import edu.uw.tcss5622.distributed_store.cluster.ClusterMember;
+import edu.uw.tcss5622.distributed_store.cluster.ClusterProperties;
+import edu.uw.tcss5622.distributed_store.cluster.ClusterTopology;
 import edu.uw.tcss5622.distributed_store.store.VersionedValue;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;

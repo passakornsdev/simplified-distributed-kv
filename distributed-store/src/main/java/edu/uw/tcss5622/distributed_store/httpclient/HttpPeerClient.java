@@ -1,4 +1,4 @@
-package edu.uw.tcss5622.distributed_store.cluster;
+package edu.uw.tcss5622.distributed_store.httpclient;
 
 import java.net.URI;
 import java.time.Duration;
@@ -6,6 +6,7 @@ import java.util.Optional;
 
 import edu.uw.tcss5622.distributed_store.api.ReplicaValue;
 import edu.uw.tcss5622.distributed_store.api.ReplicaWrite;
+import edu.uw.tcss5622.distributed_store.cluster.*;
 import edu.uw.tcss5622.distributed_store.store.VersionedValue;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;

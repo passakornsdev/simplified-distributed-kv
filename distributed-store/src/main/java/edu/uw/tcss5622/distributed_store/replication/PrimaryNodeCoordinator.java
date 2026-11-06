@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit;
 
 import edu.uw.tcss5622.distributed_store.cluster.ClusterProperties;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterTopology;
-import edu.uw.tcss5622.distributed_store.cluster.PeerClient;
+import edu.uw.tcss5622.distributed_store.httpclient.PeerClient;
 import edu.uw.tcss5622.distributed_store.ring.ConsistentHashRing;
 import edu.uw.tcss5622.distributed_store.store.KeyValueStore;
 

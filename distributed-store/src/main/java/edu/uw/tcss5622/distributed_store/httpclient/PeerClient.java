@@ -1,7 +1,9 @@
-package edu.uw.tcss5622.distributed_store.cluster;
+package edu.uw.tcss5622.distributed_store.httpclient;
 
 import java.util.Optional;
 
+import edu.uw.tcss5622.distributed_store.cluster.ClusterConfig;
+import edu.uw.tcss5622.distributed_store.cluster.ClusterMember;
 import edu.uw.tcss5622.distributed_store.store.VersionedValue;
 
 public interface PeerClient {

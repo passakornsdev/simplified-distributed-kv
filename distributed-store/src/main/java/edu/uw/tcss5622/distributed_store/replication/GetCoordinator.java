@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit;
 import edu.uw.tcss5622.distributed_store.api.KeyValueResponse;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterProperties;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterTopology;
-import edu.uw.tcss5622.distributed_store.cluster.PeerClient;
+import edu.uw.tcss5622.distributed_store.httpclient.PeerClient;
 import edu.uw.tcss5622.distributed_store.store.KeyValueStore;
 import edu.uw.tcss5622.distributed_store.store.KeyNotFoundException;
 import edu.uw.tcss5622.distributed_store.store.VersionedValue;
