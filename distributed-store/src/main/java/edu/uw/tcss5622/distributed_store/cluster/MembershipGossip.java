@@ -1,5 +1,9 @@
 package edu.uw.tcss5622.distributed_store.cluster;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.concurrent.ThreadLocalRandom;
+
 import edu.uw.tcss5622.distributed_store.httpclient.PeerClient;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
@@ -26,7 +30,9 @@ public class MembershipGossip {
 
 	@EventListener(ApplicationReadyEvent.class)
 	void joinSeeds() {
-		for (final String seedUrl : properties.getMembership().getSeedUrls()) {
+		final var seedUrls = new ArrayList<>(properties.getMembership().getSeedUrls());
+		Collections.shuffle(seedUrls, ThreadLocalRandom.current());
+		for (final String seedUrl : seedUrls) {
 			try {
 				log.debug("Joining cluster through seed {}.", seedUrl);
 				membership.merge(peerClient.join(seedUrl, membership.localMember()));
@@ -38,22 +44,25 @@ public class MembershipGossip {
 		}
 	}
 
-	@Scheduled(fixedDelayString = "${kv.membership.gossip-interval-ms:5000}")
-	void gossip() {
+	// https://www.geeksforgeeks.org/distributed-systems/gossip-protocol-in-disrtibuted-systems/
+	@Scheduled(fixedDelayString = "${kv.membership.gossip-interval-ms:3000}")
+	void antiEntropy() {
 		if (membership.configuration().members().size() == 1) {
 			joinSeeds();
 		}
 		final ClusterConfig configuration = membership.configuration();
-		for (final ClusterMember member : configuration.members()) {
-			if (!member.nodeId().equals(properties.getNodeId())) {
-				try {
-					log.debug("Gossiping membership with {} members to node {}.",
-							configuration.members().size(), member.nodeId());
-					peerClient.gossip(member.nodeId(), configuration);
-				} catch (final RuntimeException exception) {
-					log.debug("Could not gossip membership to node {}.", member.nodeId(), exception);
-				}
-			}
+		final var peers = configuration.members().stream()
+				.filter(member -> !member.nodeId().equals(properties.getNodeId()))
+				.toList();
+		if (peers.isEmpty()) return;
+		final ClusterMember peer = peers.get(ThreadLocalRandom.current().nextInt(peers.size()));
+		try {
+			log.debug("Exchanging membership with {} members with node {}.",
+					configuration.members().size(), peer.nodeId());
+			membership.merge(peerClient.exchangeMembership(peer.nodeId(), configuration));
+			log.debug("Total Number of Nodes after gossip: {}", configuration.members().size());
+		} catch (final RuntimeException exception) {
+			log.debug("Could not exchange membership with node {}.", peer.nodeId(), exception);
 		}
 	}
 }

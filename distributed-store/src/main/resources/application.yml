@@ -9,9 +9,9 @@ kv:
   ring:
     virtual-nodes: 128
   membership:
-    self-url: ${selfUrl:http://distributed-store-0.distributed-store:8080}
-    seed-urls: ${seedUrls:}
-    gossip-interval-ms: 5000
+    self-url: ${selfUrl:http://localhost:8080}
+    seed-urls: ${seedUrls:http://localhost:8080}
+    gossip-interval-ms: 3000
   replication:
     n: 5
     w: 3

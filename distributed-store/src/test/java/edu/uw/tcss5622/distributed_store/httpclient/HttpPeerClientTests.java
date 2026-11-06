@@ -76,14 +76,15 @@ class HttpPeerClientTests {
 	}
 
 	@Test
-	void gossipsMembershipToInternalEndpoints() {
-		client.gossip("node2", new ClusterConfig(
+	void exchangesMembershipWithInternalEndpoints() {
+		final ClusterConfig configuration = client.exchangeMembership("node2", new ClusterConfig(
 				java.util.List.of(new ClusterMember("node2", "http://node2:8080", 1))));
 
 		assertEquals("PUT", receivedMethod);
 		assertEquals("""
 				{"members":[{"nodeId":"node2","url":"http://node2:8080","incarnation":1}]}
 				""".strip(), receivedBody);
+		assertEquals("node1", configuration.members().getFirst().nodeId());
 	}
 
 	@Test
@@ -102,6 +103,7 @@ class HttpPeerClientTests {
 		final boolean replicaRequest = exchange.getRequestURI().getPath().startsWith("/internal/");
 		final String value = "PUT".equals(receivedMethod) ? receivedBody : "remote-value";
 		final String responseBody = exchange.getRequestURI().getPath().endsWith("/cluster/join")
+				|| exchange.getRequestURI().getPath().endsWith("/cluster/gossip")
 				? """
 						{"members":[{"nodeId":"node1","url":"http://node1:8080","incarnation":1}]}
 						"""

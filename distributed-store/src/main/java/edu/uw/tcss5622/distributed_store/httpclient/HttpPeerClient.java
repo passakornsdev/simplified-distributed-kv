@@ -87,13 +87,13 @@ public class HttpPeerClient implements PeerClient {
 	}
 
 	@Override
-	public void gossip(final String nodeId, final ClusterConfig configuration) {
-		request(nodeId, () -> client.put()
+	public ClusterConfig exchangeMembership(final String nodeId, final ClusterConfig configuration) {
+		return request(nodeId, () -> client.put()
 				.uri(uri(nodeId, "internal", "cluster", "gossip"))
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(configuration)
 				.retrieve()
-				.toBodilessEntity());
+				.body(ClusterConfig.class));
 	}
 
 	private <T> T request(

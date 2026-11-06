@@ -59,8 +59,8 @@ public class InternalController {
 	}
 
 	@PutMapping("/cluster/gossip")
-	public ResponseEntity<Void> gossipCluster(@RequestBody final ClusterConfig configuration) {
+	public ClusterConfig exchangeMembership(@RequestBody final ClusterConfig configuration) {
 		membership.merge(configuration);
-		return ResponseEntity.ok().build();
+		return membership.configuration();
 	}
 }
