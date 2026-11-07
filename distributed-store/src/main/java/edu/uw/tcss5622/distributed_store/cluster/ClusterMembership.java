@@ -5,8 +5,8 @@ import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
-@Service
 @Slf4j
+@Service
 public class ClusterMembership {
 
 	private final ClusterProperties properties;
@@ -22,15 +22,12 @@ public class ClusterMembership {
 	}
 
 	public ClusterConfig join(final ClusterMember member) {
-		final boolean changed = topology.merge(new ClusterConfig(List.of(member)));
-		log.debug("Received join from node {}; membership changed: {}.", member.nodeId(), changed);
+		topology.merge(new ClusterConfig(List.of(member)));
 		return configuration();
 	}
 
 	public void merge(final ClusterConfig configuration) {
-		final boolean changed = topology.merge(configuration);
-		log.debug("Merged membership gossip from {} members; membership changed: {}.",
-				configuration.members().size(), changed);
+		topology.merge(configuration);
 	}
 
 	public ClusterMember localMember() {

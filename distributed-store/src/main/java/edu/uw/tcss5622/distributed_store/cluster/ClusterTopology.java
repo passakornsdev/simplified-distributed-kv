@@ -9,8 +9,10 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import edu.uw.tcss5622.distributed_store.ring.ConsistentHashRing;
 import edu.uw.tcss5622.distributed_store.ring.HashFunction;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
+@Slf4j
 @Service
 public class ClusterTopology {
 
@@ -77,6 +79,7 @@ public class ClusterTopology {
 			return false;
 		}
 		snapshot.set(createSnapshot(next));
+		log.debug("Merged membership gossip from {} members; total member: {}", configuration.members(), configuration.members().size());
 		return true;
 	}
 

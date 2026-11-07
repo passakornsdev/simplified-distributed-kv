@@ -57,10 +57,7 @@ public class MembershipGossip {
 		if (peers.isEmpty()) return;
 		final ClusterMember peer = peers.get(ThreadLocalRandom.current().nextInt(peers.size()));
 		try {
-			log.debug("Exchanging membership with {} members with node {}.",
-					configuration.members().size(), peer.nodeId());
 			membership.merge(peerClient.exchangeMembership(peer.nodeId(), configuration));
-			log.debug("Total Number of Nodes after gossip: {}", configuration.members().size());
 		} catch (final RuntimeException exception) {
 			log.debug("Could not exchange membership with node {}.", peer.nodeId(), exception);
 		}

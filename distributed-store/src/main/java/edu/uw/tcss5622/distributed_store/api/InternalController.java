@@ -29,7 +29,6 @@ public class InternalController {
 
 	@GetMapping("/health")
 	public ResponseEntity<Void> health() {
-		log.debug("Received internal health check.");
 		return ResponseEntity.ok().build();
 	}
 
