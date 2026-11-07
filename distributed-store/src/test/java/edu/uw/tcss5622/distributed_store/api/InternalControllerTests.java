@@ -49,6 +49,22 @@ class InternalControllerTests {
 	}
 
 	@Test
+	void retrievesAllValuesStoredOnThisNode() throws Exception {
+		putReplica("one", 100, "node1");
+		mockMvc.perform(put("/internal/kv/second")
+				.contentType(MediaType.APPLICATION_JSON)
+				.content("""
+						{"value":"two","timestamp":100,"origin":"node1"}
+						"""))
+				.andExpect(status().isOk());
+
+		mockMvc.perform(get("/internal/kv"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.greeting").value("one"))
+				.andExpect(jsonPath("$.second").value("two"));
+	}
+
+	@Test
 	void keepsTheNewestReplicaValue() throws Exception {
 		putReplica("newer", 200, "node1");
 		putReplica("older", 100, "node2");

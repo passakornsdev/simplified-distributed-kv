@@ -2,6 +2,7 @@ package edu.uw.tcss5622.distributed_store.httpclient;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.Map;
 import java.util.Optional;
 
 import edu.uw.tcss5622.distributed_store.api.ReplicaValue;
@@ -10,6 +11,7 @@ import edu.uw.tcss5622.distributed_store.cluster.*;
 import edu.uw.tcss5622.distributed_store.store.VersionedValue;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
@@ -53,6 +55,14 @@ public class HttpPeerClient implements PeerClient {
 		} catch (final RestClientException exception) {
 			throw new PeerUnavailableException(nodeId, exception);
 		}
+	}
+
+	@Override
+	public Map<String, String> getLocalValues(final String nodeId) {
+		return request(nodeId, () -> client.get()
+				.uri(uri(nodeId, "internal", "kv"))
+				.retrieve()
+				.body(new ParameterizedTypeReference<Map<String, String>>() { }));
 	}
 
 	@Override

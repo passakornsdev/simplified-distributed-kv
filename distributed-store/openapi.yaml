@@ -84,6 +84,36 @@ paths:
                 $ref: '#/components/schemas/Error'
               example:
                 error: Read quorum could not be reached.
+  /cluster/values:
+    get:
+      operationId: getNodeValues
+      summary: Retrieve local values from every cluster node
+      responses:
+        '200':
+          description: A local key-value snapshot for each known node
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NodeValues'
+  /internal/kv:
+    get:
+      tags:
+        - Internal
+      operationId: getAllLocalValues
+      summary: Retrieve all values stored on this node
+      description: Returns a snapshot of key-value pairs stored locally on the receiving node.
+      x-internal: true
+      responses:
+        '200':
+          description: Local key-value snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  $ref: '#/components/schemas/NonBlankString'
   /internal/kv/{key}:
     parameters:
       - $ref: '#/components/parameters/Key'
@@ -179,6 +209,20 @@ components:
         key:
           type: string
         value:
+          type: string
+    NodeValues:
+      type: object
+      required:
+        - nodeId
+        - values
+      properties:
+        nodeId:
+          type: string
+        values:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/NonBlankString'
+        error:
           type: string
     ReplicaWrite:
       type: object

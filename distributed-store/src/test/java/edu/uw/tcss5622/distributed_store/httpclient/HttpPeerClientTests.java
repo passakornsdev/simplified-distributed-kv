@@ -3,6 +3,7 @@ package edu.uw.tcss5622.distributed_store.httpclient;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.Optional;
 
 import edu.uw.tcss5622.distributed_store.cluster.ClusterConfig;
@@ -30,6 +31,7 @@ class HttpPeerClientTests {
 		server = HttpServer.create(new InetSocketAddress(0), 0);
 		server.createContext("/kv/greeting", this::respond);
 		server.createContext("/internal/kv/greeting", this::respond);
+		server.createContext("/internal/kv", this::respond);
 		server.createContext("/internal/kv/missing", exchange -> {
 			exchange.sendResponseHeaders(404, -1);
 			exchange.close();
@@ -76,6 +78,12 @@ class HttpPeerClientTests {
 	}
 
 	@Test
+	void retrievesAllValuesFromInternalEndpoints() {
+		assertEquals(Map.of("first", "one", "second", "two"), client.getLocalValues("node2"));
+		assertEquals("GET", receivedMethod);
+	}
+
+	@Test
 	void exchangesMembershipWithInternalEndpoints() {
 		final ClusterConfig configuration = client.exchangeMembership("node2", new ClusterConfig(
 				java.util.List.of(new ClusterMember("node2", "http://node2:8080", 1))));
@@ -106,6 +114,9 @@ class HttpPeerClientTests {
 				|| exchange.getRequestURI().getPath().endsWith("/cluster/gossip")
 				? """
 						{"members":[{"nodeId":"node1","url":"http://node1:8080","incarnation":1}]}
+						"""
+				: exchange.getRequestURI().getPath().endsWith("/internal/kv") ? """
+						{"first":"one","second":"two"}
 						"""
 				: replicaRequest && "GET".equals(receivedMethod) ? """
 						{"value":"remote-value","timestamp":100,"origin":"node2"}

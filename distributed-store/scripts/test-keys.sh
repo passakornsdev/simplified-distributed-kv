@@ -7,7 +7,7 @@ base_url="${base_url%/}"
 
 echo "$base_url"
 
-for index in {1..10}; do
+for index in {1..100}; do
 	key="test-key-${index}"
 	value="test-value-${index}"
 	curl --fail --silent --show-error \
@@ -17,7 +17,7 @@ for index in {1..10}; do
 		"${base_url}/kv/${key}" >/dev/null
 done
 
-for index in {1..10}; do
+for index in {1..100}; do
 	key="test-key-${index}"
 	value="test-value-${index}"
 	response=$(curl --fail --silent --show-error "${base_url}/kv/${key}")

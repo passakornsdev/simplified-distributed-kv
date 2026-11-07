@@ -4,6 +4,10 @@ spring:
   profiles:
     active: ${env:local}
 
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [node=${kv.node-id}] %logger{36} - %msg%n"
+
 kv:
   node-id: ${nodeId:distributed-store-0}
   ring:
@@ -13,9 +17,9 @@ kv:
     seed-urls: ${seedUrls:http://localhost:8080}
     gossip-interval-ms: 3000
   replication:
-    n: 5
-    w: 3
-    r: 3
+    n: 3
+    w: 2
+    r: 2
   client:
     timeout-ms: 500
   read-repair:

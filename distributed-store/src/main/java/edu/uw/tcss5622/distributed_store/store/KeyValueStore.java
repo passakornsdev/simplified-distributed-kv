@@ -1,5 +1,8 @@
 package edu.uw.tcss5622.distributed_store.store;
 
+import java.util.Collections;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicLong;
@@ -67,6 +70,12 @@ public class KeyValueStore {
 			throw new KeyNotFoundException(key);
 		}
 		return value;
+	}
+
+	public Map<String, String> all() {
+		final Map<String, String> snapshot = new TreeMap<>();
+		values.forEach((key, value) -> snapshot.put(key, value.getValue()));
+		return Collections.unmodifiableMap(snapshot);
 	}
 
 	public void validateKey(final String key) {

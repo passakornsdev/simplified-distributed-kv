@@ -1,5 +1,7 @@
 package edu.uw.tcss5622.distributed_store.store;
 
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -54,5 +56,13 @@ class KeyValueStoreTests {
 	@Test
 	void reportsMissingKeys() {
 		assertThrows(KeyNotFoundException.class, () -> store.get("missing"));
+	}
+
+	@Test
+	void returnsAllCurrentValues() {
+		store.put("second", "two");
+		store.put("first", "one");
+
+		assertEquals(Map.of("first", "one", "second", "two"), store.all());
 	}
 }

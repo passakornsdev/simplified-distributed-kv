@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Distributed Store</title>
+  <style>
+    body { background: #f8fafc; color: #172033; font: 16px system-ui, sans-serif; margin: 0; }
+    main { margin: 0 auto; max-width: 1100px; padding: 2rem; }
+    header { align-items: center; display: flex; justify-content: space-between; }
+    button { background: #2563eb; border: 0; border-radius: .4rem; color: white; cursor: pointer; padding: .6rem 1rem; }
+    #status { color: #526074; }
+    #key-distribution { margin: 1.5rem 0; }
+    #nodes { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    section { background: white; border: 1px solid #dce3ee; border-radius: .6rem; padding: 1rem; }
+    h2 { font-size: 1.1rem; margin: 0 0 .75rem; }
+    table { border-collapse: collapse; width: 100%; }
+    th, td { border-top: 1px solid #edf1f7; overflow-wrap: anywhere; padding: .45rem 0; text-align: left; vertical-align: top; }
+    th { color: #526074; }
+    td:first-child { color: #526074; font-weight: 600; padding-right: 1rem; }
+    .empty { color: #526074; }
+    .error { color: #b42318; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Key distribution</h1>
+        <p id="status">Loading node snapshots...</p>
+      </div>
+      <button type="button" id="refresh">Refresh</button>
+    </header>
+    <section id="key-distribution">
+      <h2>Keys by node</h2>
+      <div id="keys"></div>
+    </section>
+    <h2>Node snapshots</h2>
+    <div id="nodes"></div>
+  </main>
+  <script>
+    const nodes = document.querySelector("#nodes");
+    const keys = document.querySelector("#keys");
+    const status = document.querySelector("#status");
+
+    function cell(row, value) {
+      const element = document.createElement("td");
+      element.textContent = value;
+      row.appendChild(element);
+    }
+
+    function renderNode(node) {
+      const card = document.createElement("section");
+      const title = document.createElement("h2");
+      title.textContent = node.nodeId;
+      card.appendChild(title);
+      if (node.error) {
+        const error = document.createElement("p");
+        error.className = "error";
+        error.textContent = node.error;
+        card.appendChild(error);
+        return card;
+      }
+
+      const entries = Object.entries(node.values).sort(([first], [second]) => first.localeCompare(second));
+      if (entries.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "empty";
+        empty.textContent = "No local keys";
+        card.appendChild(empty);
+        return card;
+      }
+
+      const table = document.createElement("table");
+      for (const [key, value] of entries) {
+        const row = document.createElement("tr");
+        cell(row, key);
+        cell(row, value);
+        table.appendChild(row);
+      }
+      card.appendChild(table);
+      return card;
+    }
+
+    function renderKeyDistribution(snapshots) {
+      const keyNodes = new Map();
+      for (const snapshot of snapshots) {
+        if (snapshot.error) {
+          continue;
+        }
+        for (const key of Object.keys(snapshot.values)) {
+          const nodeIds = keyNodes.get(key) || [];
+          nodeIds.push(snapshot.nodeId);
+          keyNodes.set(key, nodeIds);
+        }
+      }
+
+      if (keyNodes.size === 0) {
+        keys.replaceChildren(Object.assign(document.createElement("p"), {
+          className: "empty",
+          textContent: "No keys reported by available nodes",
+        }));
+        return;
+      }
+
+      const table = document.createElement("table");
+      const header = document.createElement("tr");
+      for (const label of ["Key", "Nodes"]) {
+        const heading = document.createElement("th");
+        heading.textContent = label;
+        header.appendChild(heading);
+      }
+      table.appendChild(header);
+      for (const [key, nodeIds] of [...keyNodes.entries()].sort(([first], [second]) =>
+        first.localeCompare(second))) {
+        const row = document.createElement("tr");
+        cell(row, key);
+        cell(row, nodeIds.sort().join(", "));
+        table.appendChild(row);
+      }
+      keys.replaceChildren(table);
+    }
+
+    async function refresh() {
+      status.textContent = "Loading node snapshots...";
+      try {
+        const response = await fetch("/cluster/values");
+        if (!response.ok) {
+          throw new Error(`Request failed with ${response.status}`);
+        }
+        const snapshots = await response.json();
+        renderKeyDistribution(snapshots);
+        nodes.replaceChildren(...snapshots.map(renderNode));
+        status.textContent = `Updated ${new Date().toLocaleTimeString()}`;
+      } catch (error) {
+        keys.replaceChildren();
+        nodes.replaceChildren();
+        status.textContent = error.message;
+      }
+    }
+
+    document.querySelector("#refresh").addEventListener("click", refresh);
+    refresh();
+  </script>
+</body>
+</html>
