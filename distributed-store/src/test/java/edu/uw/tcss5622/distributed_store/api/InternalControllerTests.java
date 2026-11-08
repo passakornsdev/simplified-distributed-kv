@@ -19,8 +19,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class InternalControllerTests {
 
+	private final KeyValueStore store = new KeyValueStore();
+	private final ClusterMembership membership = controlPlane();
+
 	private final MockMvc mockMvc = MockMvcBuilders
-			.standaloneSetup(new InternalController(new KeyValueStore(), controlPlane()))
+			.standaloneSetup(
+					new InternalController(store, membership),
+					new InternalQueryController(store, membership))
 			.setControllerAdvice(new ApiExceptionHandler())
 			.build();
 
@@ -62,6 +67,13 @@ class InternalControllerTests {
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.greeting").value("one"))
 				.andExpect(jsonPath("$.second").value("two"));
+	}
+
+	@Test
+	void retrievesTheClusterConfiguration() throws Exception {
+		mockMvc.perform(get("/internal/cluster/config"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.members[0].nodeId").value("node1"));
 	}
 
 	@Test

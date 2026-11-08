@@ -1,7 +1,5 @@
 package edu.uw.tcss5622.distributed_store.api;
 
-import java.util.Map;
-
 import edu.uw.tcss5622.distributed_store.cluster.ClusterConfig;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterMember;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterMembership;
@@ -47,17 +45,6 @@ public class InternalController {
 	public ReplicaValue getReplica(@PathVariable final String key) {
 		log.debug("Received replica read for key {}.", key);
 		return ReplicaValue.from(store.getReplica(key));
-	}
-
-	@GetMapping("/kv")
-	public Map<String, String> getAllLocalValues() {
-		log.debug("Received local store snapshot request.");
-		return store.all();
-	}
-
-	@GetMapping("/cluster/config")
-	public ClusterConfig getClusterConfig() {
-		return membership.configuration();
 	}
 
 	@PostMapping("/cluster/join")
