@@ -71,6 +71,17 @@ public class KeyValueStore {
 		return Collections.unmodifiableMap(snapshot);
 	}
 
+	public Map<String, VersionedValue> snapshot() {
+		final Map<String, VersionedValue> snapshot = new TreeMap<>();
+		values.forEach(snapshot::put);
+		return Collections.unmodifiableMap(snapshot);
+	}
+
+	public void remove(final String key) {
+		validateKey(key);
+		values.remove(key);
+	}
+
 	public void validateKey(final String key) {
 		if (key == null || key.isBlank()) {
 			throw new StoreValidationException("Key must not be blank.");

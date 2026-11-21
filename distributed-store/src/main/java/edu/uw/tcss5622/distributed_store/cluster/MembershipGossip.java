@@ -5,28 +5,23 @@ import java.util.Collections;
 import java.util.concurrent.ThreadLocalRandom;
 
 import edu.uw.tcss5622.distributed_store.httpclient.PeerClient;
+import edu.uw.tcss5622.distributed_store.replication.ReplicaHandoffCoordinator;
+import lombok.RequiredArgsConstructor;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import lombok.extern.slf4j.Slf4j;
 
-@Service
 @Slf4j
+@Service
+@RequiredArgsConstructor
 public class MembershipGossip {
 
 	private final ClusterProperties properties;
 	private final ClusterMembership membership;
 	private final PeerClient peerClient;
-
-	public MembershipGossip(
-			final ClusterProperties properties,
-			final ClusterMembership membership,
-			final PeerClient peerClient) {
-		this.properties = properties;
-		this.membership = membership;
-		this.peerClient = peerClient;
-	}
+	private final ReplicaHandoffCoordinator handoff;
 
 	@EventListener(ApplicationReadyEvent.class)
 	void joinSeeds() {
@@ -36,6 +31,7 @@ public class MembershipGossip {
 			try {
 				log.debug("Joining cluster through seed {}.", seedUrl);
 				membership.merge(peerClient.join(seedUrl, membership.localMember()));
+				handoff.requestRebalance();
 				log.debug("Joined cluster through seed {}.", seedUrl);
 				return;
 			} catch (final RuntimeException exception) {
@@ -58,6 +54,7 @@ public class MembershipGossip {
 		final ClusterMember peer = peers.get(ThreadLocalRandom.current().nextInt(peers.size()));
 		try {
 			membership.merge(peerClient.exchangeMembership(peer.nodeId(), configuration));
+			handoff.requestRebalance();
 		} catch (final RuntimeException exception) {
 			log.debug("Could not exchange membership with node {}.", peer.nodeId(), exception);
 		}

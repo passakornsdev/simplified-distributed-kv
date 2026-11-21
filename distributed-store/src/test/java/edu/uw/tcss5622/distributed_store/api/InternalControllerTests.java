@@ -5,10 +5,13 @@ import edu.uw.tcss5622.distributed_store.cluster.ClusterProperties;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterTopology;
 import edu.uw.tcss5622.distributed_store.ring.Md5HashFunction;
 import edu.uw.tcss5622.distributed_store.store.KeyValueStore;
+import edu.uw.tcss5622.distributed_store.replication.ReplicaHandoffCoordinator;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import static org.mockito.Mockito.mock;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -21,10 +24,11 @@ class InternalControllerTests {
 
 	private final KeyValueStore store = new KeyValueStore();
 	private final ClusterMembership membership = controlPlane();
+	private final ReplicaHandoffCoordinator handoff = mock(ReplicaHandoffCoordinator.class);
 
 	private final MockMvc mockMvc = MockMvcBuilders
 			.standaloneSetup(
-					new InternalController(store, membership),
+					new InternalController(store, membership, handoff),
 					new InternalQueryController(store, membership))
 			.setControllerAdvice(new ApiExceptionHandler())
 			.build();

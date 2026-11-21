@@ -69,4 +69,14 @@ class KeyValueStoreTests {
 
 		assertEquals(Map.of("first", "one", "second", "two"), store.all());
 	}
+
+	@Test
+	void exposesVersionedSnapshotsAndRemovesKeys() {
+		store.put("key", "value");
+
+		assertEquals("value", store.snapshot().get("key").getValue());
+
+		store.remove("key");
+		assertThrows(KeyNotFoundException.class, () -> store.get("key"));
+	}
 }

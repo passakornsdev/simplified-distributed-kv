@@ -4,6 +4,8 @@ import edu.uw.tcss5622.distributed_store.cluster.ClusterConfig;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterMember;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterMembership;
 import edu.uw.tcss5622.distributed_store.store.KeyValueStore;
+import edu.uw.tcss5622.distributed_store.replication.ReplicaHandoffCoordinator;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -14,18 +16,15 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+@Slf4j
 @RestController
 @RequestMapping("/internal")
-@Slf4j
+@RequiredArgsConstructor
 public class InternalController {
 
 	private final KeyValueStore store;
 	private final ClusterMembership membership;
-
-	public InternalController(final KeyValueStore store, final ClusterMembership membership) {
-		this.store = store;
-		this.membership = membership;
-	}
+	private final ReplicaHandoffCoordinator handoff;
 
 	@GetMapping("/health")
 	public ResponseEntity<Void> health() {
@@ -49,7 +48,9 @@ public class InternalController {
 
 	@PostMapping("/cluster/join")
 	public ClusterConfig joinCluster(@RequestBody final ClusterMember member) {
-		return membership.join(member);
+		final ClusterConfig configuration = membership.join(member);
+		handoff.requestRebalance();
+		return configuration;
 	}
 
 	@PutMapping("/cluster/gossip")
