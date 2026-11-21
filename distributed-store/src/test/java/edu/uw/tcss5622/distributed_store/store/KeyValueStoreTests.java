@@ -27,24 +27,28 @@ class KeyValueStoreTests {
 	}
 
 	@Test
-	void assignsIndependentLogicalTimestampsPerKey() {
+	void assignsPhysicalTimestampsPerKey() {
+		final long before = System.currentTimeMillis();
 		store.put("first", "one");
 		store.put("second", "two");
 
-		assertEquals(1, store.getReplica("first").getTimestamp());
-		assertEquals(1, store.getReplica("second").getTimestamp());
+		final long firstTimestamp = store.getReplica("first").getTimestamp();
+		final long secondTimestamp = store.getReplica("second").getTimestamp();
+		assertEquals(true, firstTimestamp >= before);
+		assertEquals(true, secondTimestamp >= firstTimestamp);
 		store.put("first", "three");
-		assertEquals(2, store.getReplica("first").getTimestamp());
+		assertEquals(true, store.getReplica("first").getTimestamp() > secondTimestamp);
 	}
 
 	@Test
-	void advancesLogicalClockAfterReceivingReplicaWrite() {
+	void doesNotAdvanceClockAfterReceivingReplicaWrite() {
+		final long before = System.currentTimeMillis();
 		store.putReplica("remote", "value", 10L, "node2");
 		store.put("local", "value");
 
-		assertEquals(1, store.getReplica("local").getTimestamp());
+		assertEquals(true, store.getReplica("local").getTimestamp() >= before);
 		store.put("remote", "new-value");
-		assertEquals(12, store.getReplica("remote").getTimestamp());
+		assertEquals(true, store.getReplica("remote").getTimestamp() > 10L);
 	}
 
 	@Test

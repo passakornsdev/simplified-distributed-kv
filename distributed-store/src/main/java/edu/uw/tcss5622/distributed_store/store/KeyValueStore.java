@@ -15,7 +15,7 @@ import org.springframework.stereotype.Service;
 public class KeyValueStore {
 
 	private final ConcurrentMap<String, VersionedValue> values = new ConcurrentHashMap<>();
-	private final ConcurrentMap<String, AtomicLong> logicalClocks = new ConcurrentHashMap<>();
+	private final AtomicLong physicalClock = new AtomicLong();
 
 	public String get(final String key) {
 		validateKey(key);
@@ -38,7 +38,6 @@ public class KeyValueStore {
 		validateValue(value);
 		validateTimestamp(timestamp);
 		validateOrigin(origin);
-		observeTimestamp(key, timestamp);
 
 		final VersionedValue replica = new VersionedValue(value, timestamp, origin);
 		values.compute(key, (ignored, current) -> {
@@ -52,15 +51,9 @@ public class KeyValueStore {
 	}
 
 	public long nextTimestamp(final String key) {
-		return clockFor(key).updateAndGet(Math::incrementExact);
-	}
-
-	private void observeTimestamp(final String key, final long timestamp) {
-		clockFor(key).updateAndGet(current -> Math.incrementExact(Math.max(current, timestamp)));
-	}
-
-	private AtomicLong clockFor(final String key) {
-		return logicalClocks.computeIfAbsent(key, ignored -> new AtomicLong());
+		validateKey(key);
+		final long now = System.currentTimeMillis();
+		return physicalClock.updateAndGet(current -> Math.max(now, current + 1));
 	}
 
 	public VersionedValue getReplica(final String key) {
