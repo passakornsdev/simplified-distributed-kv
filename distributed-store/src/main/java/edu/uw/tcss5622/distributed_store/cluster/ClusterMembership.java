@@ -1,6 +1,8 @@
 package edu.uw.tcss5622.distributed_store.cluster;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -21,13 +23,21 @@ public class ClusterMembership {
 		return topology.snapshot().configuration();
 	}
 
-	public ClusterConfig join(final ClusterMember member) {
-		topology.merge(new ClusterConfig(List.of(member)));
-		return configuration();
+	public JoinResult join(final ClusterMember member) {
+		final boolean added = merge(new ClusterConfig(List.of(member)));
+		return new JoinResult(configuration(), added);
 	}
 
-	public void merge(final ClusterConfig configuration) {
+	public boolean merge(final ClusterConfig configuration) {
+		final Set<String> existingNodeIds = configuration().members().stream()
+				.map(ClusterMember::nodeId)
+				.collect(Collectors.toSet());
+		final Set<String> incomingNodeIds = configuration.members().stream()
+				.map(ClusterMember::nodeId)
+				.collect(Collectors.toSet());
+		incomingNodeIds.removeAll(existingNodeIds);
 		topology.merge(configuration);
+		return !incomingNodeIds.isEmpty();
 	}
 
 	public ClusterMember localMember() {
@@ -36,4 +46,6 @@ public class ClusterMembership {
 				.findFirst()
 				.orElseThrow(() -> new ClusterConfigException("Local member is missing from membership."));
 	}
+
+	public record JoinResult(ClusterConfig configuration, boolean added) { }
 }

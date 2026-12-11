@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 class ReplicaHandoffCoordinatorTests {
@@ -98,6 +99,38 @@ class ReplicaHandoffCoordinatorTests {
 
 		handoff.rebalance();
 		assertFalse(store.snapshot().containsKey(key));
+	}
+
+	@Test
+	void stopsRetryingAfterConfiguredLimit() {
+		final KeyValueStore store = new KeyValueStore();
+		final ClusterProperties properties = properties("node1");
+		properties.getMembership().setMaxRebalanceRetries(2);
+		final ClusterTopology topology = topology(properties);
+		topology.merge(new ClusterConfig(List.of(
+				new ClusterMember("node1", "http://node1:8080", 1),
+				new ClusterMember("node2", "http://node2:8080", 1))));
+		final String key = keyOwnedBy(topology, "node2");
+		store.put(key, "value");
+		final PeerClient peerClient = mock(PeerClient.class);
+		doThrow(new RuntimeException("peer unavailable"))
+				.when(peerClient)
+				.putReplica(org.mockito.ArgumentMatchers.eq("node2"),
+						org.mockito.ArgumentMatchers.eq(key),
+						org.mockito.ArgumentMatchers.any(VersionedValue.class));
+		final ReplicaHandoffCoordinator handoff =
+				new ReplicaHandoffCoordinator(store, properties, topology, peerClient, executor);
+
+		handoff.rebalance();
+		handoff.retryRebalance();
+		handoff.retryRebalance();
+		handoff.retryRebalance();
+
+		verify(peerClient, times(3)).putReplica(
+				org.mockito.ArgumentMatchers.eq("node2"),
+				org.mockito.ArgumentMatchers.eq(key),
+				org.mockito.ArgumentMatchers.any(VersionedValue.class));
+		assertTrue(store.snapshot().containsKey(key));
 	}
 
 	private static String keyOwnedBy(final ClusterTopology topology, final String nodeId) {

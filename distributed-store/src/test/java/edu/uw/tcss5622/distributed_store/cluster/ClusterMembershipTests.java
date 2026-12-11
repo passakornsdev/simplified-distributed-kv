@@ -4,6 +4,8 @@ import java.util.List;
 
 import edu.uw.tcss5622.distributed_store.ring.Md5HashFunction;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -13,13 +15,25 @@ class ClusterMembershipTests {
 	void acceptsJoinsWithoutALeader() {
 		final ClusterMembership membership = membership("node1");
 
-		final ClusterConfig configuration = membership.join(
+		final ClusterMembership.JoinResult result = membership.join(
 				new ClusterMember("node2", "http://node2:8080", 1));
 
 		assertEquals(List.of(
 				new ClusterMember("node1", "http://node1:8080", 0),
 				new ClusterMember("node2", "http://node2:8080", 1)),
-				configuration.members());
+				result.configuration().members());
+		assertTrue(result.added());
+	}
+
+	@Test
+	void reportsNoAdditionForDuplicateJoin() {
+		final ClusterMembership membership = membership("node1");
+		membership.join(new ClusterMember("node2", "http://node2:8080", 1));
+
+		final ClusterMembership.JoinResult result = membership.join(
+				new ClusterMember("node2", "http://node2:8080", 1));
+
+		assertFalse(result.added());
 	}
 
 	@Test

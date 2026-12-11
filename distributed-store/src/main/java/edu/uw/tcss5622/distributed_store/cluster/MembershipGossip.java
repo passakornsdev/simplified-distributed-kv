@@ -30,8 +30,9 @@ public class MembershipGossip {
 		for (final String seedUrl : seedUrls) {
 			try {
 				log.debug("Joining cluster through seed {}.", seedUrl);
-				membership.merge(peerClient.join(seedUrl, membership.localMember()));
-				handoff.requestRebalance();
+				if (membership.merge(peerClient.join(seedUrl, membership.localMember()))) {
+					handoff.requestRebalance();
+				}
 				log.debug("Joined cluster through seed {}.", seedUrl);
 				return;
 			} catch (final RuntimeException exception) {
@@ -53,8 +54,9 @@ public class MembershipGossip {
 		if (peers.isEmpty()) return;
 		final ClusterMember peer = peers.get(ThreadLocalRandom.current().nextInt(peers.size()));
 		try {
-			membership.merge(peerClient.exchangeMembership(peer.nodeId(), configuration));
-			handoff.requestRebalance();
+			if (membership.merge(peerClient.exchangeMembership(peer.nodeId(), configuration))) {
+				handoff.requestRebalance();
+			}
 		} catch (final RuntimeException exception) {
 			log.debug("Could not exchange membership with node {}.", peer.nodeId(), exception);
 		}

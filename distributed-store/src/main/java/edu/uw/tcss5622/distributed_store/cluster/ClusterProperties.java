@@ -71,5 +71,6 @@ public class ClusterProperties {
 		private String selfUrl;
 		private List<String> seedUrls = new ArrayList<>();
 		private long gossipIntervalMs = 1_000;
+		private int maxRebalanceRetries = 10;
 	}
 }

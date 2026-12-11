@@ -27,15 +27,18 @@ public class ReplicaHandoffCoordinator {
 	private final ExecutorService executor;
 	private final AtomicBoolean running = new AtomicBoolean(false);
 	private final AtomicBoolean retryPending = new AtomicBoolean(false);
+	private int retryAttempts;
 
 	public void requestRebalance() {
 		retryPending.set(true);
+		retryAttempts = 0;
 		executor.submit(this::runRebalance);
 	}
 
 	@Scheduled(fixedDelayString = "${kv.membership.gossip-interval-ms:3000}")
 	void retryRebalance() {
-		if (retryPending.get()) {
+		if (retryPending.get()
+				&& retryAttempts < properties.getMembership().getMaxRebalanceRetries()) {
 			runRebalance();
 		}
 	}
@@ -44,18 +47,37 @@ public class ReplicaHandoffCoordinator {
 		if (!running.compareAndSet(false, true)) {
 			return;
 		}
+		retryAttempts++;
 		try {
-			rebalance();
+			final boolean failed = rebalanceInternal();
+			retryPending.set(failed);
+			if (!failed) {
+				retryAttempts = 0;
+				log.debug("Replica handoff completed.");
+			} else if (retryAttempts >= properties.getMembership().getMaxRebalanceRetries()) {
+				log.warn("Replica handoff exhausted its retry limit after {} attempts.",
+						retryAttempts);
+				retryPending.set(false);
+			}
 		} finally {
 			running.set(false);
 		}
 	}
 
 	public void rebalance() {
+		final boolean failed = rebalanceInternal();
+		retryPending.set(failed);
+		if (!failed) {
+			retryAttempts = 0;
+			log.debug("Replica handoff completed.");
+		}
+	}
+
+	private boolean rebalanceInternal() {
 		final ConsistentHashRing ring = topology.snapshot().ring();
 		if (ring == null) {
 			retryPending.set(true);
-			return;
+			return true;
 		}
 
 		boolean failed = false;
@@ -91,10 +113,6 @@ public class ReplicaHandoffCoordinator {
 				log.debug("Drained key {} from local node {} after handoff.", key, localNodeId);
 			}
 		}
-
-		retryPending.set(failed);
-		if (!failed) {
-			log.debug("Replica handoff completed.");
-		}
+		return failed;
 	}
 }

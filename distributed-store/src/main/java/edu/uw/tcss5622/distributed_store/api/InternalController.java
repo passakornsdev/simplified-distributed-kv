@@ -48,14 +48,18 @@ public class InternalController {
 
 	@PostMapping("/cluster/join")
 	public ClusterConfig joinCluster(@RequestBody final ClusterMember member) {
-		final ClusterConfig configuration = membership.join(member);
-		handoff.requestRebalance();
-		return configuration;
+		final ClusterMembership.JoinResult result = membership.join(member);
+		if (result.added()) {
+			handoff.requestRebalance();
+		}
+		return result.configuration();
 	}
 
 	@PutMapping("/cluster/gossip")
 	public ClusterConfig exchangeMembership(@RequestBody final ClusterConfig configuration) {
-		membership.merge(configuration);
+		if (membership.merge(configuration)) {
+			handoff.requestRebalance();
+		}
 		return membership.configuration();
 	}
 }
