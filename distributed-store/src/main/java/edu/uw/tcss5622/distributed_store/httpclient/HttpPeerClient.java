@@ -2,6 +2,7 @@ package edu.uw.tcss5622.distributed_store.httpclient;
 
 import java.net.URI;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -23,10 +24,15 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class HttpPeerClient implements PeerClient {
 
 	private final ClusterTopology topology;
+	private final PeerAvailability availability;
 	private final RestClient client;
 
-	public HttpPeerClient(final ClusterProperties properties, final ClusterTopology topology) {
+	public HttpPeerClient(
+			final ClusterProperties properties,
+			final ClusterTopology topology,
+			final PeerAvailability availability) {
 		this.topology = topology;
+		this.availability = availability;
 		final SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
 		final Duration timeout = Duration.ofMillis(properties.getClient().getTimeoutMs());
 		requestFactory.setConnectTimeout(timeout);
@@ -36,6 +42,7 @@ public class HttpPeerClient implements PeerClient {
 
 	@Override
 	public Optional<VersionedValue> getReplica(final String nodeId, final String key) {
+		ensureAvailable(nodeId);
 		try {
 			final ReplicaValue value = client.get()
 					.uri(replicaUri(nodeId, key))
@@ -59,6 +66,7 @@ public class HttpPeerClient implements PeerClient {
 
 	@Override
 	public Map<String, String> getLocalValues(final String nodeId) {
+		ensureAvailable(nodeId);
 		return request(nodeId, () -> client.get()
 				.uri(uri(nodeId, "internal", "kv"))
 				.retrieve()
@@ -67,12 +75,45 @@ public class HttpPeerClient implements PeerClient {
 
 	@Override
 	public void putReplica(final String nodeId, final String key, final VersionedValue value) {
+		ensureAvailable(nodeId);
 		request(nodeId, () -> client.put()
 				.uri(replicaUri(nodeId, key))
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(new ReplicaWrite(value.getValue(), value.getTimestamp(), value.getOrigin()))
 				.retrieve()
 				.toBodilessEntity());
+	}
+
+	@Override
+	public void checkHealth(final String nodeId) {
+		request(nodeId, () -> client.get()
+				.uri(uri(nodeId, "internal", "health"))
+				.retrieve()
+				.toBodilessEntity());
+	}
+
+	@Override
+	public void broadcastAvailability(
+			final String nodeId,
+			final PeerAvailabilityUpdate update) {
+		request(nodeId, () -> client.put()
+				.uri(uri(nodeId, "internal", "cluster", "availability"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(update)
+				.retrieve()
+				.toBodilessEntity());
+	}
+
+	@Override
+	public List<PeerAvailabilityUpdate> exchangeAvailability(
+			final String nodeId,
+			final List<PeerAvailabilityUpdate> updates) {
+		return request(nodeId, () -> client.put()
+				.uri(uri(nodeId, "internal", "cluster", "availability", "sync"))
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(updates)
+				.retrieve()
+				.body(new ParameterizedTypeReference<>() {}));
 	}
 
 	@Override
@@ -98,12 +139,19 @@ public class HttpPeerClient implements PeerClient {
 
 	@Override
 	public ClusterConfig exchangeMembership(final String nodeId, final ClusterConfig configuration) {
+		ensureAvailable(nodeId);
 		return request(nodeId, () -> client.put()
 				.uri(uri(nodeId, "internal", "cluster", "gossip"))
 				.contentType(MediaType.APPLICATION_JSON)
 				.body(configuration)
 				.retrieve()
 				.body(ClusterConfig.class));
+	}
+
+	private void ensureAvailable(final String nodeId) {
+		if (availability.isUnavailable(nodeId)) {
+			throw new PeerUnavailableException(nodeId, "marked unavailable by cluster health checks");
+		}
 	}
 
 	private <T> T request(

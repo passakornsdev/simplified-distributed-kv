@@ -10,10 +10,15 @@ import edu.uw.tcss5622.distributed_store.cluster.ClusterConfig;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterMember;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterProperties;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterTopology;
+import edu.uw.tcss5622.distributed_store.cluster.PeerAvailability;
+import edu.uw.tcss5622.distributed_store.cluster.PeerAvailabilityUpdate;
+import edu.uw.tcss5622.distributed_store.cluster.PeerUnavailableException;
 import edu.uw.tcss5622.distributed_store.store.VersionedValue;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,6 +28,7 @@ class HttpPeerClientTests {
 
 	private HttpServer server;
 	private HttpPeerClient client;
+	private PeerAvailability availability;
 	private volatile String receivedMethod;
 	private volatile String receivedBody;
 
@@ -32,12 +38,15 @@ class HttpPeerClientTests {
 		server.createContext("/kv/greeting", this::respond);
 		server.createContext("/internal/kv/greeting", this::respond);
 		server.createContext("/internal/kv", this::respond);
+		server.createContext("/internal/health", this::respond);
 		server.createContext("/internal/kv/missing", exchange -> {
 			exchange.sendResponseHeaders(404, -1);
 			exchange.close();
 		});
 		server.createContext("/internal/cluster/join", this::respond);
 		server.createContext("/internal/cluster/gossip", this::respond);
+		server.createContext("/internal/cluster/availability/sync", this::respond);
+		server.createContext("/internal/cluster/availability", this::respond);
 		server.start();
 
 		final ClusterProperties properties = new ClusterProperties();
@@ -50,7 +59,8 @@ class HttpPeerClientTests {
 				new edu.uw.tcss5622.distributed_store.ring.Md5HashFunction());
 		topology.merge(new ClusterConfig(java.util.List.of(
 				new ClusterMember("node2", "http://localhost:" + server.getAddress().getPort(), 1))));
-		client = new HttpPeerClient(properties, topology);
+		availability = new PeerAvailability(properties);
+		client = new HttpPeerClient(properties, topology, availability);
 	}
 
 	@AfterEach
@@ -81,6 +91,41 @@ class HttpPeerClientTests {
 	void retrievesAllValuesFromInternalEndpoints() {
 		assertEquals(Map.of("first", "one", "second", "two"), client.getLocalValues("node2"));
 		assertEquals("GET", receivedMethod);
+	}
+
+	@Test
+	void checksPeerHealthThroughInternalEndpoint() {
+		availability.observe("node2", false);
+
+		client.checkHealth("node2");
+
+		assertEquals("GET", receivedMethod);
+	}
+
+	@Test
+	void suppressesOrdinaryPeerRequestsButAllowsAvailabilityProbes() {
+		availability.observe("node2", false);
+
+		assertThrows(PeerUnavailableException.class, () -> client.getReplica("node2", "greeting"));
+		assertNull(receivedMethod);
+
+		client.checkHealth("node2");
+		assertEquals("GET", receivedMethod);
+	}
+
+	@Test
+	void broadcastsAvailabilityAndExchangesStateThroughInternalEndpoints() {
+		final PeerAvailabilityUpdate update =
+				new PeerAvailabilityUpdate("node2", false, 10, "node1");
+		client.broadcastAvailability("node2", update);
+		assertEquals("PUT", receivedMethod);
+		assertEquals("""
+				{"nodeId":"node2","available":false,"version":10,"reporterNodeId":"node1"}
+				""".strip(), receivedBody);
+
+		availability.observe("node2", false);
+		assertEquals(java.util.List.of(), client.exchangeAvailability("node2", java.util.List.of(update)));
+		assertEquals("PUT", receivedMethod);
 	}
 
 	@Test
@@ -115,6 +160,7 @@ class HttpPeerClientTests {
 				? """
 						{"members":[{"nodeId":"node1","url":"http://node1:8080","incarnation":1}]}
 						"""
+				: exchange.getRequestURI().getPath().endsWith("/availability/sync") ? "[]"
 				: exchange.getRequestURI().getPath().endsWith("/internal/kv") ? """
 						{"first":"one","second":"two"}
 						"""

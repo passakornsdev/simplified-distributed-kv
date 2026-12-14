@@ -9,4 +9,8 @@ public class PeerUnavailableException extends RuntimeException {
 	public PeerUnavailableException(final String nodeId) {
 		super("Node '%s' returned an empty response.".formatted(nodeId));
 	}
+
+	public PeerUnavailableException(final String nodeId, final String reason) {
+		super("Node '%s' is unavailable: %s.".formatted(nodeId, reason));
+	}
 }

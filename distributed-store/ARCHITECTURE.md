@@ -8,7 +8,8 @@ increasing load and node failure.
 
 **Implementation status:** The module provides in-memory `GET`/`PUT`, a static consistent-hash ring,
 versioned replica APIs, quorum replication and reads, read repair, peer HTTP clients, and a
-Kubernetes five-node deployment.
+Kubernetes five-node deployment. Peers periodically probe member health and hand off current
+replicas when an unavailable node recovers.
 
 **In scope**
 - `GET` and `PUT` only, with the same external contract as the monolith (fair comparison).
@@ -99,13 +100,18 @@ Defaults: **N=3, W=2, R=2** (R + W > N). All configurable.
 
 ## 8. Failure Detection and Handling
 
-- No failure detector is implemented yet. Nodes periodically gossip joins but do not mark unavailable
-  members suspect or dead.
-- Failure detection is timeout-based: a failed or slow replica call counts as a missing ack. Optionally, a node
-  marks a peer *suspect* after K consecutive failures and skips it for a cool-down period, with `/internal/health`
-  probes to restore it.
+- Each node probes one round-robin peer per membership-gossip interval through `/internal/health`.
+  Availability transitions are broadcast to members and exchanged during health checks so missed
+  notifications can converge through anti-entropy.
+- Nodes suppress ordinary replica, membership, dashboard, and handoff requests to peers marked unavailable.
+  The selected health probe and availability synchronization remain allowed so peers can recover.
+- An outage does not remove a member from membership or change ring ownership. Each node that observes
+  a recovery broadcasts the transition; members that receive it rebalance their local keys to their
+  current N-node preference lists, including keys for which the recovered node is a replica.
+- Failure detection for requests remains timeout-based: a failed or slow replica call counts as a missing ack.
 - One node down (with N=3, W=2, R=2): reads and writes still succeed using the remaining replicas.
-- A recovered node is stale until it receives new writes or read repair (no anti-entropy; documented limitation).
+- Recovery handoff is best-effort and retries failed transfers up to the configured retry limit. A recovered
+  node may remain stale if transfers cannot reach the necessary peers.
 - Two or more replicas of a key down: operations on that key return `503` (availability traded for consistency).
 - The load balancer uses passive health checks to avoid a dead coordinator node.
 
@@ -176,7 +182,7 @@ Use the same load generator (e.g. k6 or wrk), key distribution, and value sizes 
 ## 14. Trade-offs and Limitations
 
 - Extra network hops and quorum waits increase per-request latency versus the monolith, but removing the single point of failure improves availability.
-- LWW can lose concurrent updates; no anti-entropy, failure detection, or replica handoff; in-memory data only.
+- LWW can lose concurrent updates; health probing and handoff are best-effort, and storage remains in-memory.
 - Single-host Kubernetes testing limits realistic network and scalability conclusions.
 
 ## 15. Future Improvements
