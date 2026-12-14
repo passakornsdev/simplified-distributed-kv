@@ -27,24 +27,27 @@ Apply the manifest and wait for the StatefulSet Pods:
 ```bash
 kubectl apply -f k8s/distributed-store.yaml
 kubectl rollout status statefulset/distributed-store
+kubectl rollout status deployment/distributed-store-nginx
 kubectl get pods -l app=distributed-store
-kubectl get services distributed-store distributed-store-public
+kubectl get services distributed-store distributed-store-backend distributed-store-public distributed-store-nginx
 ```
 
 The manifest creates five Pods named `distributed-store-0` through `distributed-store-4`, a
-headless peer-discovery Service, a public NodePort Service, and an HPA. The HPA has a minimum of five
-replicas. Its CPU metrics require metrics-server; missing metrics do not prevent the store Pods from
-starting.
+headless peer-discovery Service, a headless backend Service, an Nginx Deployment and Service for
+round-robin access, a public NodePort Service, and an HPA. The HPA has a minimum of five replicas.
+Its CPU metrics require metrics-server; missing metrics do not prevent the store Pods from starting.
 
 ## Access the API
 
-In a separate terminal, forward the public Service to local port 8080:
+In a separate terminal, forward the Nginx Service to local port 8080:
 
 ```bash
-kubectl port-forward service/distributed-store-public 8080:8080
+kubectl port-forward service/distributed-store-nginx 8080:8080
 ```
 
-The foreground command keeps the tunnel open. In another terminal, try a write and read:
+The foreground command keeps the tunnel open. Nginx round-robins requests across ready store Pods;
+the `X-Upstream-Addr` response header identifies the selected Pod IP. In another terminal, try a
+write and read:
 
 ```bash
 curl --fail-with-body -X PUT http://localhost:8080/kv/greeting \
@@ -54,8 +57,8 @@ curl --fail-with-body -X PUT http://localhost:8080/kv/greeting \
 curl --fail-with-body http://localhost:8080/kv/greeting
 ```
 
-`PUT /kv/{key}` expects a plain-text request body. The API can be reached through any Pod via the
-public Service.
+`PUT /kv/{key}` expects a plain-text request body. The API can be reached through Nginx, which
+updates its backend list as Pods scale.
 
 ### Dashboard
 
