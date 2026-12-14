@@ -19,7 +19,7 @@ public class PeerHealthMonitor {
 	private final PeerAvailability availability;
 	private final PeerAvailabilityCoordinator coordinator;
 
-	@Scheduled(fixedDelayString = "${kv.membership.gossip-interval-ms:3000}")
+	@Scheduled(fixedDelayString = "${kv.membership.gossip-interval-ms:30000}")
 	void checkPeer() {
 		final var peers = topology.snapshot().configuration().members().stream()
 				.filter(member -> !member.nodeId().equals(properties.getNodeId()))

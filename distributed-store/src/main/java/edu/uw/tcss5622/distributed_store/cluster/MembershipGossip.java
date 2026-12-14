@@ -42,7 +42,7 @@ public class MembershipGossip {
 	}
 
 	// https://www.geeksforgeeks.org/distributed-systems/gossip-protocol-in-disrtibuted-systems/
-	@Scheduled(fixedDelayString = "${kv.membership.gossip-interval-ms:3000}")
+	@Scheduled(fixedDelayString = "${kv.membership.gossip-interval-ms:30000}")
 	void antiEntropy() {
 		if (membership.configuration().members().size() == 1) {
 			joinSeeds();
