@@ -10,7 +10,7 @@
     header { align-items: center; display: flex; justify-content: space-between; }
     button { background: #2563eb; border: 0; border-radius: .4rem; color: white; cursor: pointer; padding: .6rem 1rem; }
     #status { color: #526074; }
-    #key-distribution { margin: 1.5rem 0; }
+    #key-distribution { margin: 1.5rem 0; max-height: 24rem; overflow-y: auto; }
     #nodes { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
     #nodes > section { max-height: 24rem; overflow-y: auto; }
     section { background: white; border: 1px solid #dce3ee; border-radius: .6rem; padding: 1rem; }
@@ -36,6 +36,7 @@
     <div id="nodes"></div>
     <section id="key-distribution">
       <h2>Keys by node</h2>
+      <p id="cluster-key-count" class="empty">Total unique keys: —</p>
       <div id="keys"></div>
     </section>
   </main>
@@ -43,6 +44,7 @@
     const nodes = document.querySelector("#nodes");
     const keys = document.querySelector("#keys");
     const status = document.querySelector("#status");
+    const clusterKeyCount = document.querySelector("#cluster-key-count");
 
     function cell(row, value) {
       const element = document.createElement("td");
@@ -64,6 +66,8 @@
       }
 
       const entries = Object.entries(node.values).sort(([first], [second]) => first.localeCompare(second));
+      const keyCount = entries.length;
+      title.textContent = `${node.nodeId} (${keyCount} ${keyCount === 1 ? "key" : "keys"})`;
       if (entries.length === 0) {
         const empty = document.createElement("p");
         empty.className = "empty";
@@ -96,6 +100,9 @@
         }
       }
 
+      const partial = snapshots.some(snapshot => snapshot.error);
+      const countLabel = partial ? "Unique keys observed (partial)" : "Total unique keys";
+      clusterKeyCount.textContent = `${countLabel}: ${keyNodes.size}`;
       if (keyNodes.size === 0) {
         keys.replaceChildren(Object.assign(document.createElement("p"), {
           className: "empty",
@@ -124,6 +131,7 @@
 
     async function refresh() {
       status.textContent = "Loading node snapshots...";
+      clusterKeyCount.textContent = "Counting cluster keys...";
       try {
         const response = await fetch("/cluster/values");
         if (!response.ok) {
@@ -136,6 +144,7 @@
       } catch (error) {
         keys.replaceChildren();
         nodes.replaceChildren();
+        clusterKeyCount.textContent = "Total unique keys: unavailable";
         status.textContent = error.message;
       }
     }
