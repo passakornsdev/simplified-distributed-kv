@@ -19,21 +19,44 @@ class ClusterMembershipTests {
 				new ClusterMember("node2", "http://node2:8080", 1));
 
 		assertEquals(List.of(
-				new ClusterMember("node1", "http://node1:8080", 0),
+				membership.localMember(),
 				new ClusterMember("node2", "http://node2:8080", 1)),
 				result.configuration().members());
-		assertTrue(result.added());
+		assertTrue(result.changed());
 	}
 
 	@Test
-	void reportsNoAdditionForDuplicateJoin() {
+	void advancesIncarnationWhenAnExistingMemberRejoins() {
 		final ClusterMembership membership = membership("node1");
 		membership.join(new ClusterMember("node2", "http://node2:8080", 1));
 
 		final ClusterMembership.JoinResult result = membership.join(
 				new ClusterMember("node2", "http://node2:8080", 1));
 
-		assertFalse(result.added());
+		assertTrue(result.changed());
+		assertEquals(2, result.configuration().members().get(1).incarnation());
+	}
+
+	@Test
+	void reportsNoChangeForDuplicateGossip() {
+		final ClusterMembership membership = membership("node1");
+		final ClusterConfig configuration = new ClusterConfig(List.of(
+				membership.localMember(),
+				new ClusterMember("node2", "http://node2:8080", 1)));
+		membership.merge(configuration);
+
+		assertFalse(membership.merge(configuration));
+	}
+
+	@Test
+	void reportsChangedIncarnationForExistingMember() {
+		final ClusterMembership membership = membership("node1");
+		membership.join(new ClusterMember("node2", "http://node2:8080", 1));
+
+		assertTrue(membership.merge(new ClusterConfig(List.of(
+				new ClusterMember("node2", "http://node2:8080", 2)))));
+		assertFalse(membership.merge(new ClusterConfig(List.of(
+				new ClusterMember("node2", "http://node2:8080", 2)))));
 	}
 
 	@Test

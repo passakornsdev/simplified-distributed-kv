@@ -1,8 +1,6 @@
 package edu.uw.tcss5622.distributed_store.cluster;
 
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -24,20 +22,22 @@ public class ClusterMembership {
 	}
 
 	public JoinResult join(final ClusterMember member) {
-		final boolean added = merge(new ClusterConfig(List.of(member)));
-		return new JoinResult(configuration(), added);
+		final ClusterMember existing = configuration().members().stream()
+				.filter(current -> current.nodeId().equals(member.nodeId()))
+				.findFirst()
+				.orElse(null);
+		final ClusterMember joiningMember = existing == null
+				? member
+				: new ClusterMember(
+						member.nodeId(),
+						member.url(),
+						Math.max(member.incarnation(), Math.incrementExact(existing.incarnation())));
+		final boolean changed = merge(new ClusterConfig(List.of(joiningMember)));
+		return new JoinResult(configuration(), changed);
 	}
 
 	public boolean merge(final ClusterConfig configuration) {
-		final Set<String> existingNodeIds = configuration().members().stream()
-				.map(ClusterMember::nodeId)
-				.collect(Collectors.toSet());
-		final Set<String> incomingNodeIds = configuration.members().stream()
-				.map(ClusterMember::nodeId)
-				.collect(Collectors.toSet());
-		incomingNodeIds.removeAll(existingNodeIds);
-		topology.merge(configuration);
-		return !incomingNodeIds.isEmpty();
+		return topology.merge(configuration);
 	}
 
 	public ClusterMember localMember() {
@@ -47,5 +47,5 @@ public class ClusterMembership {
 				.orElseThrow(() -> new ClusterConfigException("Local member is missing from membership."));
 	}
 
-	public record JoinResult(ClusterConfig configuration, boolean added) { }
+	public record JoinResult(ClusterConfig configuration, boolean changed) { }
 }

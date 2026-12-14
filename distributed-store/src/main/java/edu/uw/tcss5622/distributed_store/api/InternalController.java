@@ -49,7 +49,7 @@ public class InternalController {
 	@PostMapping("/cluster/join")
 	public ClusterConfig joinCluster(@RequestBody final ClusterMember member) {
 		final ClusterMembership.JoinResult result = membership.join(member);
-		if (result.added()) {
+		if (result.changed()) {
 			handoff.requestRebalance();
 		}
 		return result.configuration();

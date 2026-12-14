@@ -7,4 +7,5 @@ Simplified Dynamo-inspired distributed key-value store for an applied distribute
 - Operations: `GET` and `PUT` only, with the same API contract as the monolith (`PUT /kv/{key}` takes a plain-text body).
 - API: see the [OpenAPI specification](openapi.yaml).
 - Design: see [ARCHITECTURE.md](ARCHITECTURE.md).
+- Local Kubernetes deployment: see [LOCAL_RUNBOOK.md](LOCAL_RUNBOOK.md).
 - Stack: Java 25, Spring Boot 4, Maven, Docker, Kubernetes.
