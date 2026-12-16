@@ -1,7 +1,9 @@
-package edu.uw.tcss5622.distributed_store.cluster;
+package edu.uw.tcss5622.distributed_store.availability;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+import edu.uw.tcss5622.distributed_store.cluster.ClusterProperties;
+import edu.uw.tcss5622.distributed_store.cluster.ClusterTopology;
 import edu.uw.tcss5622.distributed_store.httpclient.PeerClient;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

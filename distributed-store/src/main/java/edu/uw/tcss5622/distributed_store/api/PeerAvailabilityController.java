@@ -2,9 +2,9 @@ package edu.uw.tcss5622.distributed_store.api;
 
 import java.util.List;
 
-import edu.uw.tcss5622.distributed_store.cluster.PeerAvailability;
-import edu.uw.tcss5622.distributed_store.cluster.PeerAvailabilityCoordinator;
-import edu.uw.tcss5622.distributed_store.cluster.PeerAvailabilityUpdate;
+import edu.uw.tcss5622.distributed_store.availability.PeerAvailability;
+import edu.uw.tcss5622.distributed_store.availability.PeerAvailabilityCoordinator;
+import edu.uw.tcss5622.distributed_store.availability.PeerAvailabilityUpdate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PutMapping;

@@ -6,7 +6,7 @@ import java.util.Optional;
 
 import edu.uw.tcss5622.distributed_store.cluster.ClusterConfig;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterMember;
-import edu.uw.tcss5622.distributed_store.cluster.PeerAvailabilityUpdate;
+import edu.uw.tcss5622.distributed_store.availability.PeerAvailabilityUpdate;
 import edu.uw.tcss5622.distributed_store.store.VersionedValue;
 
 public interface PeerClient {

@@ -1,4 +1,4 @@
-package edu.uw.tcss5622.distributed_store.cluster;
+package edu.uw.tcss5622.distributed_store.availability;
 
 import java.util.List;
 import java.util.Optional;
@@ -6,6 +6,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicLong;
 
+import edu.uw.tcss5622.distributed_store.cluster.ClusterConfigException;
+import edu.uw.tcss5622.distributed_store.cluster.ClusterProperties;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 

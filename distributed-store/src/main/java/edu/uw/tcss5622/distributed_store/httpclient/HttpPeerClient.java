@@ -8,6 +8,8 @@ import java.util.Optional;
 
 import edu.uw.tcss5622.distributed_store.api.ReplicaValue;
 import edu.uw.tcss5622.distributed_store.api.ReplicaWrite;
+import edu.uw.tcss5622.distributed_store.availability.PeerAvailability;
+import edu.uw.tcss5622.distributed_store.availability.PeerAvailabilityUpdate;
 import edu.uw.tcss5622.distributed_store.cluster.*;
 import edu.uw.tcss5622.distributed_store.store.VersionedValue;
 import org.springframework.http.HttpStatus;

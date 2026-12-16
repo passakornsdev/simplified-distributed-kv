@@ -1,7 +1,12 @@
-package edu.uw.tcss5622.distributed_store.cluster;
+package edu.uw.tcss5622.distributed_store.availability;
 
 import java.util.List;
 
+import edu.uw.tcss5622.distributed_store.cluster.ClusterConfig;
+import edu.uw.tcss5622.distributed_store.cluster.ClusterMember;
+import edu.uw.tcss5622.distributed_store.cluster.ClusterProperties;
+import edu.uw.tcss5622.distributed_store.cluster.ClusterTopology;
+import edu.uw.tcss5622.distributed_store.cluster.PeerUnavailableException;
 import edu.uw.tcss5622.distributed_store.httpclient.PeerClient;
 import edu.uw.tcss5622.distributed_store.replication.ReplicaHandoffCoordinator;
 import edu.uw.tcss5622.distributed_store.ring.Md5HashFunction;

@@ -1,4 +1,4 @@
-package edu.uw.tcss5622.distributed_store.cluster;
+package edu.uw.tcss5622.distributed_store.availability;
 
 public record PeerAvailabilityUpdate(
 		String nodeId,
