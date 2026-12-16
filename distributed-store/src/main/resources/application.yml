@@ -15,6 +15,7 @@ kv:
   membership:
     self-url: ${selfUrl:http://localhost:8080}
     seed-urls: ${seedUrls:http://localhost:8080}
+    gossip-initial-delay-ms: 50000
     gossip-interval-ms: 3000
   replication:
     n: 3

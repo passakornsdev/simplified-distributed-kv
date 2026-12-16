@@ -70,6 +70,7 @@ public class ClusterProperties {
 	public static class MembershipProperties {
 		private String selfUrl;
 		private List<String> seedUrls = new ArrayList<>();
+		private long gossipInitialDelayMs = 30_000;
 		private long gossipIntervalMs = 1_000;
 		private int maxRebalanceRetries = 10;
 	}

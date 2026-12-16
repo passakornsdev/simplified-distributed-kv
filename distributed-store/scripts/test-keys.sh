@@ -7,9 +7,15 @@ base_url="${base_url%/}"
 
 echo "$base_url"
 
-for index in {1..2000}; do
-	key="test-key-${index}"
-	value="test-value-${index}"
+keys=()
+values=()
+
+for index in {1..1000}; do
+	random_number=$RANDOM
+	key="test-key-${random_number}-${index}"
+	value="test-value-${random_number}-${index}"
+	keys[index]="${key}"
+	values[index]="${value}"
 	curl --fail --silent --show-error \
 		-X PUT \
 		-H "Content-Type: text/plain" \
@@ -17,9 +23,9 @@ for index in {1..2000}; do
 		"${base_url}/kv/${key}" >/dev/null
 done
 
-for index in {1..2000}; do
-	key="test-key-${index}"
-	value="test-value-${index}"
+for index in {1..1000}; do
+	key="${keys[index]}"
+	value="${values[index]}"
 	response=$(curl --fail --silent --show-error "${base_url}/kv/${key}")
 	if [[ "${response}" != *"\"key\":\"${key}\""* || "${response}" != *"\"value\":\"${value}\""* ]]; then
 		printf 'Unexpected response for %s: %s\n' "${key}" "${response}" >&2

@@ -1,5 +1,7 @@
 package edu.uw.tcss5622.distributed_store.cluster;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.concurrent.ThreadLocalRandom;
@@ -7,23 +9,33 @@ import java.util.concurrent.ThreadLocalRandom;
 import edu.uw.tcss5622.distributed_store.httpclient.PeerClient;
 import edu.uw.tcss5622.distributed_store.replication.ReplicaHandoffCoordinator;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
+import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
-import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class MembershipGossip {
 
+	private static final Duration INITIAL_SEED_JOIN_DELAY = Duration.ofSeconds(10);
+
 	private final ClusterProperties properties;
 	private final ClusterMembership membership;
 	private final PeerClient peerClient;
 	private final ReplicaHandoffCoordinator handoff;
+	private final TaskScheduler taskScheduler;
 
 	@EventListener(ApplicationReadyEvent.class)
+	void scheduleInitialSeedJoin() {
+		taskScheduler.schedule(
+				this::joinSeeds,
+				Instant.now().plus(INITIAL_SEED_JOIN_DELAY));
+	}
+
 	void joinSeeds() {
 		final var seedUrls = new ArrayList<>(properties.getMembership().getSeedUrls());
 		Collections.shuffle(seedUrls, ThreadLocalRandom.current());
@@ -42,7 +54,9 @@ public class MembershipGossip {
 	}
 
 	// https://www.geeksforgeeks.org/distributed-systems/gossip-protocol-in-disrtibuted-systems/
-	@Scheduled(fixedDelayString = "${kv.membership.gossip-interval-ms:30000}")
+	@Scheduled(
+			initialDelayString = "${kv.membership.gossip-initial-delay-ms:30000}",
+			fixedDelayString = "${kv.membership.gossip-interval-ms:3000}")
 	void antiEntropy() {
 		if (membership.configuration().members().size() == 1) {
 			joinSeeds();
