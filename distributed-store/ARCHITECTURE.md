@@ -53,6 +53,9 @@ Every node runs the same application image; behavior is set by configuration.
 | PUT | `PUT /kv/{key}` | Plain-text value | `200` `{"key":"...","value":"..."}` |
 | GET | `GET /kv/{key}` | none | `200` `{"key":"...","value":"..."}` |
 
+`GET /health/k8s` is used by Kubernetes readiness and liveness probes. Its first call
+triggers the initial seed join; periodic anti-entropy retries while the node remains alone.
+
 Errors: `400` blank key/value, `404` key not found, plus distributed-specific
 `503 Service Unavailable` when the quorum (W or R) cannot be met (error body shape matches the monolith's `ErrorResponse`).
 
@@ -64,7 +67,7 @@ Used only between nodes (not exposed through the load balancer).
 | --- | --- | --- |
 | `PUT /internal/kv/{key}` | Store a replica | `{"value":"...","timestamp":<physicalTimestamp>,"origin":"nodeId"}` -> `200` |
 | `GET /internal/kv/{key}` | Read a replica | `200` `{"value","timestamp"}` or `404` |
-| `GET /internal/health` | Liveness probe | `200` |
+| `GET /internal/health` | Peer-to-peer liveness check | `200` |
 | `POST /internal/cluster/join` | Add a member through any seed | `{"nodeId","url","incarnation"}` -> membership view |
 | `PUT /internal/cluster/gossip` | Merge a peer membership view | `{"members":[...]}` -> `200` |
 

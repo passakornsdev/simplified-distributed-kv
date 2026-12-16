@@ -3,6 +3,7 @@ package edu.uw.tcss5622.distributed_store.api;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterMembership;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterProperties;
 import edu.uw.tcss5622.distributed_store.cluster.ClusterTopology;
+import edu.uw.tcss5622.distributed_store.cluster.MembershipGossip;
 import edu.uw.tcss5622.distributed_store.ring.Md5HashFunction;
 import edu.uw.tcss5622.distributed_store.store.KeyValueStore;
 import edu.uw.tcss5622.distributed_store.replication.ReplicaHandoffCoordinator;
@@ -12,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -25,9 +27,11 @@ class InternalControllerTests {
 	private final KeyValueStore store = new KeyValueStore();
 	private final ClusterMembership membership = controlPlane();
 	private final ReplicaHandoffCoordinator handoff = mock(ReplicaHandoffCoordinator.class);
+	private final MembershipGossip membershipGossip = mock(MembershipGossip.class);
 
 	private final MockMvc mockMvc = MockMvcBuilders
 			.standaloneSetup(
+					new HealthController(membershipGossip),
 					new InternalController(store, membership, handoff),
 					new InternalQueryController(store, membership))
 			.setControllerAdvice(new ApiExceptionHandler())
@@ -38,6 +42,15 @@ class InternalControllerTests {
 		mockMvc.perform(get("/internal/health"))
 				.andExpect(status().isOk())
 				.andExpect(content().string(""));
+	}
+
+	@Test
+	void reportsKubernetesHealthForProbes() throws Exception {
+		mockMvc.perform(get("/health/k8s"))
+				.andExpect(status().isOk())
+				.andExpect(content().string(""));
+
+		verify(membershipGossip).joinSeedsOnFirstHealthCheck();
 	}
 
 	@Test

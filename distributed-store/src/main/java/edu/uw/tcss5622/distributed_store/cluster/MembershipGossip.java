@@ -1,18 +1,17 @@
 package edu.uw.tcss5622.distributed_store.cluster;
 
-import java.time.Duration;
-import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import edu.uw.tcss5622.distributed_store.httpclient.PeerClient;
 import edu.uw.tcss5622.distributed_store.replication.ReplicaHandoffCoordinator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.context.event.ApplicationReadyEvent;
-import org.springframework.context.event.EventListener;
-import org.springframework.scheduling.TaskScheduler;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -21,37 +20,59 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class MembershipGossip {
 
-	private static final Duration INITIAL_SEED_JOIN_DELAY = Duration.ofSeconds(10);
-
 	private final ClusterProperties properties;
 	private final ClusterMembership membership;
 	private final PeerClient peerClient;
 	private final ReplicaHandoffCoordinator handoff;
-	private final TaskScheduler taskScheduler;
+	private final AtomicBoolean initialSeedJoinStarted = new AtomicBoolean();
 
-	@EventListener(ApplicationReadyEvent.class)
-	void scheduleInitialSeedJoin() {
-		taskScheduler.schedule(
-				this::joinSeeds,
-				Instant.now().plus(INITIAL_SEED_JOIN_DELAY));
+	public void joinSeedsOnFirstHealthCheck() {
+		if (initialSeedJoinStarted.compareAndSet(false, true)) {
+			joinSeeds();
+		}
 	}
 
 	void joinSeeds() {
+		final ClusterMember localMember = membership.localMember();
 		final var seedUrls = new ArrayList<>(properties.getMembership().getSeedUrls());
-		Collections.shuffle(seedUrls, ThreadLocalRandom.current());
-		for (final String seedUrl : seedUrls) {
-			try {
-				log.debug("Joining cluster through seed {}.", seedUrl);
-				if (membership.merge(peerClient.join(seedUrl, membership.localMember()))) {
-					handoff.requestRebalance();
+		seedUrls.removeIf(localMember.url()::equals);
+		try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+			final List<CompletableFuture<SeedJoinResult>> attempts = seedUrls.stream()
+					.map(seedUrl -> CompletableFuture.supplyAsync(() -> {
+						try {
+							log.debug("Joining cluster through seed {}.", seedUrl);
+							final ClusterConfig configuration = peerClient.join(seedUrl, localMember);
+							log.debug("Joined cluster through seed {}.", seedUrl);
+							return new SeedJoinResult(seedUrl, Optional.of(configuration));
+						} catch (final RuntimeException exception) {
+							log.debug("Could not join cluster through seed {}.", seedUrl, exception);
+							return new SeedJoinResult(seedUrl, Optional.empty());
+						}
+					}, executor))
+					.toList();
+
+			CompletableFuture.allOf(attempts.toArray(CompletableFuture[]::new)).join();
+			boolean membershipChanged = false;
+			for (final CompletableFuture<SeedJoinResult> attempt : attempts) {
+				final SeedJoinResult result = attempt.join();
+				final Optional<ClusterConfig> configuration = result.configuration();
+				if (configuration.isPresent()) {
+					try {
+						if (membership.merge(configuration.orElseThrow())) {
+							membershipChanged = true;
+						}
+					} catch (final RuntimeException exception) {
+						log.debug("Could not merge membership returned by seed {}.", result.seedUrl(), exception);
+					}
 				}
-				log.debug("Joined cluster through seed {}.", seedUrl);
-				return;
-			} catch (final RuntimeException exception) {
-				log.debug("Could not join cluster through seed {}.", seedUrl, exception);
+			}
+			if (membershipChanged) {
+				handoff.requestRebalance();
 			}
 		}
 	}
+
+	private record SeedJoinResult(String seedUrl, Optional<ClusterConfig> configuration) { }
 
 	// https://www.geeksforgeeks.org/distributed-systems/gossip-protocol-in-disrtibuted-systems/
 	@Scheduled(

@@ -6,9 +6,9 @@ info:
     Public API for the simplified distributed key-value store. Its GET and PUT
     contract matches the monolith so clients can use either implementation.
 
-    The initial implementation stores values in memory and implements the internal
-    health endpoint. The replica APIs and 503 responses describe the target distributed
-    behavior when a read or write quorum cannot be reached.
+    The initial implementation stores values in memory. The replica APIs and 503
+    responses describe the target distributed behavior when a read or write quorum
+    cannot be reached.
 
     Endpoints under /internal are node-to-node APIs. They must not be exposed through
     the client load balancer.
@@ -16,6 +16,17 @@ servers:
   - url: http://localhost:8080
     description: Local development server
 paths:
+  /health/k8s:
+    get:
+      operationId: getKubernetesHealth
+      summary: Check application health
+      description: |
+        Health endpoint used by Kubernetes readiness and liveness probes. The first
+        request triggers the initial seed join; periodic anti-entropy retries while
+        the node remains alone.
+      responses:
+        '200':
+          description: Application is responding
   /kv/{key}:
     parameters:
       - $ref: '#/components/parameters/Key'
