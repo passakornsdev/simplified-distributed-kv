@@ -11,6 +11,7 @@
     button { background: #2563eb; border: 0; border-radius: .4rem; color: white; cursor: pointer; padding: .6rem 1rem; }
     #status { color: #526074; }
     #key-distribution { margin: 1.5rem 0; max-height: 24rem; overflow-y: auto; }
+    #key-distribution > div { overflow-x: auto; }
     #nodes { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
     #nodes > section { max-height: 24rem; overflow-y: auto; }
     section { background: white; border: 1px solid #dce3ee; border-radius: .6rem; padding: 1rem; }
@@ -19,6 +20,10 @@
     th, td { border-top: 1px solid #edf1f7; overflow-wrap: anywhere; padding: .45rem 0; text-align: left; vertical-align: top; }
     th { color: #526074; }
     td:first-child { color: #526074; font-weight: 600; padding-right: 1rem; }
+    #keys th:not(:first-child), #keys td:not(:first-child) { text-align: center; }
+    #keys th, #keys td { padding-left: .5rem; padding-right: .5rem; white-space: nowrap; }
+    #keys td:first-child { text-align: left; white-space: normal; }
+    .checkmark { color: #16794a; font-weight: 700; }
     .empty { color: #526074; }
     .error { color: #b42318; }
   </style>
@@ -32,13 +37,13 @@
       </div>
       <button type="button" id="refresh">Refresh</button>
     </header>
-    <h2>Node snapshots</h2>
-    <div id="nodes"></div>
     <section id="key-distribution">
       <h2>Keys by node</h2>
       <p id="cluster-key-count" class="empty">Total unique keys: —</p>
       <div id="keys"></div>
     </section>
+    <h2>Node snapshots</h2>
+    <div id="nodes"></div>
   </main>
   <script>
     const nodes = document.querySelector("#nodes");
@@ -88,22 +93,23 @@
     }
 
     function renderKeyDistribution(snapshots) {
-      const keyNodes = new Map();
+      const nodeIds = [...new Set(snapshots.map(snapshot => snapshot.nodeId))].sort();
+      const keysByNode = new Map();
       for (const snapshot of snapshots) {
         if (snapshot.error) {
           continue;
         }
         for (const key of Object.keys(snapshot.values)) {
-          const nodeIds = keyNodes.get(key) || [];
-          nodeIds.push(snapshot.nodeId);
-          keyNodes.set(key, nodeIds);
+          const keyNodeIds = keysByNode.get(key) || new Set();
+          keyNodeIds.add(snapshot.nodeId);
+          keysByNode.set(key, keyNodeIds);
         }
       }
 
       const partial = snapshots.some(snapshot => snapshot.error);
       const countLabel = partial ? "Unique keys observed (partial)" : "Total unique keys";
-      clusterKeyCount.textContent = `${countLabel}: ${keyNodes.size}`;
-      if (keyNodes.size === 0) {
+      clusterKeyCount.textContent = `${countLabel}: ${keysByNode.size}`;
+      if (keysByNode.size === 0) {
         keys.replaceChildren(Object.assign(document.createElement("p"), {
           className: "empty",
           textContent: "No keys reported by available nodes",
@@ -113,17 +119,26 @@
 
       const table = document.createElement("table");
       const header = document.createElement("tr");
-      for (const label of ["Key", "Nodes"]) {
+      for (const label of ["Key", ...nodeIds]) {
         const heading = document.createElement("th");
         heading.textContent = label;
         header.appendChild(heading);
       }
       table.appendChild(header);
-      for (const [key, nodeIds] of [...keyNodes.entries()].sort(([first], [second]) =>
+      for (const [key, keyNodeIds] of [...keysByNode.entries()].sort(([first], [second]) =>
         first.localeCompare(second))) {
         const row = document.createElement("tr");
         cell(row, key);
-        cell(row, nodeIds.sort().join(", "));
+        for (const nodeId of nodeIds) {
+          const value = keyNodeIds.has(nodeId) ? "\u2713" : "";
+          const nodeCell = document.createElement("td");
+          if (value) {
+            nodeCell.className = "checkmark";
+            nodeCell.textContent = value;
+            nodeCell.setAttribute("aria-label", `${key} is stored on ${nodeId}`);
+          }
+          row.appendChild(nodeCell);
+        }
         table.appendChild(row);
       }
       keys.replaceChildren(table);
