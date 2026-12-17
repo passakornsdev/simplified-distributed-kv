@@ -18,9 +18,9 @@ kv:
     gossip-initial-delay-ms: 50000
     gossip-interval-ms: 3000
   replication:
-    n: 3
-    w: 2
-    r: 2
+    n: ${REPLICATION_FACTOR:3}
+    w: ${WRITE_QUORUM:2}
+    r: ${READ_QUORUM:2}
   client:
     timeout-ms: 500
   read-repair:

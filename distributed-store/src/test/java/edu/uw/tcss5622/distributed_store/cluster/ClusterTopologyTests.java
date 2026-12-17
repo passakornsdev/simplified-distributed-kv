@@ -49,12 +49,17 @@ class ClusterTopologyTests {
 						"--kv.node-id=node-a",
 						"--kv.membership.self-url=http://node-a:8080",
 						"--kv.ring.virtual-nodes=2",
-						"--kv.replication.n=2",
-						"--kv.replication.w=1",
-						"--kv.replication.r=2")) {
+						"--REPLICATION_FACTOR=4",
+						"--WRITE_QUORUM=3",
+						"--READ_QUORUM=2")) {
 			final ClusterTopology topology = context.getBean(ClusterTopology.class);
 
 			assertEquals(1, topology.snapshot().configuration().members().size());
+			final ClusterProperties.ReplicationProperties replication =
+					context.getBean(ClusterProperties.class).getReplication();
+			assertEquals(4, replication.getN());
+			assertEquals(3, replication.getW());
+			assertEquals(2, replication.getR());
 		}
 	}
 

@@ -131,7 +131,7 @@ mirroring the monolith's storage lifecycle so comparisons isolate distribution e
 | `kv.membership.self-url` | required | This node's externally reachable HTTP URL |
 | `kv.membership.seed-urls` | empty | Seed URLs used to join the cluster |
 | `kv.membership.gossip-interval-ms` | 1000 | Delay between membership gossip rounds |
-| `kv.replication.n` / `w` / `r` | 3 / 2 / 2 | Replication factor and quorums |
+| `REPLICATION_FACTOR` / `WRITE_QUORUM` / `READ_QUORUM` | 3 / 2 / 2 | Replication factor and write/read quorums (`kv.replication.n` / `w` / `r`); write and read quorums must each be no greater than `n`, and their sum must exceed `n` |
 | `kv.ring.virtual-nodes` | 128 | Virtual nodes per physical node |
 | `kv.client.timeout-ms` | 500 | Per-replica call timeout |
 | `kv.read-repair.enabled` | true | Enable read repair |
