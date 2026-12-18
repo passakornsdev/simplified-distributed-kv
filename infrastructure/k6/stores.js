@@ -25,6 +25,7 @@ const requestSuccessRate = new Rate('request_success_rate');
 export const options = {
   stages: [
     { duration: '15m', target: 3000 }
+    // { duration: '5m', target: 100 }
   ],
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
 };

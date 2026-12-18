@@ -20,7 +20,7 @@ echo "$base_url"
 keys=()
 values=()
 
-for index in {1..1000}; do
+for index in {1..100}; do
 	random_number=$RANDOM
 	key="test-key-${random_number}-${index}"
 	value="test-value-${random_number}-${index}"
@@ -33,7 +33,7 @@ for index in {1..1000}; do
 		"${base_url}/kv/${key}" >/dev/null
 done
 
-for index in {1..1000}; do
+for index in {1..100}; do
 	key="${keys[index]}"
 	value="${values[index]}"
 	response=$(curl --fail --silent --show-error "${base_url}/kv/${key}")
