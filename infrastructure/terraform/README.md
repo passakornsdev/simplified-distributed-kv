@@ -1,0 +1,75 @@
+# Single EC2 Terraform Project
+
+This project provisions one Amazon Linux 2023 EC2 instance in
+`ap-southeast-1` (Singapore) with the `m5n.4xlarge` instance type and a
+stable Elastic IP.
+
+The project creates a minimal VPC, one public subnet, an internet gateway,
+public routing, a security group, the EC2 instance, and an Elastic IP. SSH and
+HTTP are publicly exposed on TCP ports 22 and 80. Opening SSH to the internet
+increases exposure; use a protected EC2 key pair. On first boot, user data
+installs Docker, Minikube, and kubectl, enables the Docker service, adds
+`ec2-user` to the `docker` group, clones this repository, starts Minikube with
+the Docker driver, builds both application images, and loads them into
+Minikube. It then applies `infrastructure/simplified-kv.yml`, which contains
+both store deployments: the distributed store and a single-replica monolith
+store with no autoscaler. The initial boot takes longer while images are built;
+wait for cloud-init to finish before using the instance.
+
+## Primitives
+
+- AWS CLI configured with credentials permitted to create VPC, EC2, and
+  Elastic IP resources.
+- Terraform 1.5 or newer.
+- An existing EC2 key pair in `ap-southeast-1` if SSH access is required.
+
+## Configure
+
+Copy the example variables and set the name of an existing EC2 key pair if
+SSH access is required.
+
+```bash
+cd infrastructure/terraform
+cp terraform.tfvars.example terraform.tfvars
+```
+
+Set `ssh_key_name` in `terraform.tfvars` if you want to connect over SSH.
+
+The region and instance type are fixed project settings:
+
+- Region: `ap-southeast-1`
+- Instance: `m5n.4xlarge`
+- OS: latest Amazon Linux 2023 x86_64 AMI
+
+## Provision
+
+Provisioning, access checks, and destruction are operator-controlled:
+
+```bash
+terraform init
+terraform validate
+terraform plan
+terraform apply
+```
+
+Confirm the instance type's availability and pricing in the target AWS account
+before applying.
+
+After cloud-init finishes, reconnect over SSH. The `monolith-store:latest` and
+`distributed-store:latest` images are then available in Minikube.
+The nginx service is reachable at `http://<public_ip>/`, with the monolith
+available at `/monolith/` and distributed-store routes preserved.
+
+To remove the resources:
+
+```bash
+terraform destroy
+```
+
+## Outputs
+
+After apply:
+
+- `public_ip`: Elastic IP address.
+- `instance_id`: EC2 instance ID.
+- `ssh_connection`: Suggested SSH command.

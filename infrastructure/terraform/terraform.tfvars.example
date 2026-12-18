@@ -1,0 +1,7 @@
+ssh_key_name = "your-existing-ec2-key-pair"
+
+project_name = "simplified-distributed-kv"
+project_tags = {
+  Environment = "test"
+  Owner       = "your-name"
+}
