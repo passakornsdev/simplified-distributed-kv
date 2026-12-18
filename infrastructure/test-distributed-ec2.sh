@@ -32,7 +32,7 @@ esac
 test_script="$script_dir/../distributed-store/scripts/test-keys.sh"
 
 log_dir="$(mktemp -d)"
-trap 'rm -f -- "$log_dir/distributed.log" "$log_dir/monolith.log"; rmdir -- "$log_dir"' EXIT
+trap 'rm -f -- "$log_dir/distributed.log" "$log_dir/monolith"; rmdir -- "$log_dir"' EXIT
 
 "$test_script" "$target" distributed >"$log_dir/distributed.log" 2>&1 &
 distributed_pid=$!

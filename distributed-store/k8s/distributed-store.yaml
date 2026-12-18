@@ -106,7 +106,8 @@ data:
       }
 
       location /distributed/ {
-        proxy_pass http://$distributed_store/;
+        rewrite ^/distributed/(.*)$ /$1 break;
+        proxy_pass http://$distributed_store;
         add_header X-Upstream-Addr $upstream_addr always;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;

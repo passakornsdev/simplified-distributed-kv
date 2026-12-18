@@ -16,7 +16,7 @@ k6 run infrastructure/k6/stores.js
 ## Monolith store
 
 ```bash
-BASE_URL="http://$(terraform -chdir=infrastructure/terraform output -raw public_ip):81" \
+BASE_URL="http://$(terraform -chdir=infrastructure/terraform output -raw public_ip)" \
 STORE=monolith \
 K6_WEB_DASHBOARD=true \
 K6_WEB_DASHBOARD_EXPORT=monolith.html \
