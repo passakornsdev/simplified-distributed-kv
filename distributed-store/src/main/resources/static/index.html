@@ -21,7 +21,7 @@
     th { color: #526074; }
     td:first-child { color: #526074; font-weight: 600; padding-right: 1rem; }
     #keys th:not(:first-child), #keys td:not(:first-child) { text-align: center; }
-    #keys th, #keys td { padding-left: .5rem; padding-right: .5rem; white-space: nowrap; }
+    #keys th, #keys td { padding-left: .5rem; padding-right: .5rem;}
     #keys td:first-child { text-align: left; white-space: normal; }
     .checkmark { color: #16794a; font-weight: 700; }
     .empty { color: #526074; }
@@ -148,7 +148,7 @@
       status.textContent = "Loading node snapshots...";
       clusterKeyCount.textContent = "Counting cluster keys...";
       try {
-        const response = await fetch("/cluster/values");
+        const response = await fetch("/distributed/cluster/values");
         if (!response.ok) {
           throw new Error(`Request failed with ${response.status}`);
         }

@@ -62,7 +62,7 @@ updates its backend list as Pods scale.
 
 ### Dashboard
 
-With the port-forward running, open [http://localhost:8080/](http://localhost:8080/) in a browser.
+With the port-forward running, open [http://localhost:8080/distributed](http://localhost:8080/distributed) in a browser.
 The bundled `index.html` displays key distribution and each node's local snapshot; it refreshes data
 from `GET /cluster/values`.
 

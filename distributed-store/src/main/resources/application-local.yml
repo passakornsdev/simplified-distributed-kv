@@ -1,3 +1,12 @@
+server:
+  servlet:
+    context-path: /distributed
 logging:
   level:
     edu.uw.tcss5622.distributed_store: DEBUG
+
+kv:
+  replication:
+    n: ${REPLICATION_FACTOR:1}
+    w: ${WRITE_QUORUM:1}
+    r: ${READ_QUORUM:1}

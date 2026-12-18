@@ -3,7 +3,7 @@
 set -euo pipefail
 
 base_url="${1:-http://localhost:8080}"
-base_url="${base_url%/}"
+base_url="${base_url%/}/distributed"
 
 echo "$base_url"
 
