@@ -46,10 +46,10 @@ The region and instance type are fixed project settings:
 Provisioning, access checks, and destruction are operator-controlled:
 
 ```bash
-terraform init
-terraform validate
-terraform plan
-terraform apply
+terraform -chdir=./infrastructure/terraform init
+terraform -chdir=./infrastructure/terraform validate
+terraform -chdir=./infrastructure/terraform plan
+terraform -chdir=./infrastructure/terraform apply
 ```
 
 Confirm the instance type's availability and pricing in the target AWS account
@@ -60,10 +60,34 @@ After cloud-init finishes, reconnect over SSH. The `monolith-store:latest` and
 The nginx service is reachable at `http://<public_ip>/`, with the monolith
 available at `/monolith/` and distributed-store routes preserved.
 
+## Load testing
+
+Install k6 on the machine generating load. From the repository root, run:
+
+```bash
+./infrastructure/k6/run-benchmark.sh
+```
+
+The runner reads the EC2 public IP from Terraform output. To target another
+instance, pass its public IP or base URL:
+
+```bash
+./infrastructure/k6/run-benchmark.sh http://<public_ip>
+```
+
+The distributed and monolith benchmarks run sequentially. Each VU repeatedly
+PUTs and GETs a new random key/value each iteration across stages of 10, 25,
+and 50 VUs (one minute per stage). This grows the in-memory stores for the
+duration of the benchmark. k6 reports request throughput, PUT/GET latency
+percentiles, and success rates; the script reports results without enforcing a
+success-rate threshold.
+
+## Clean up
+
 To remove the resources:
 
 ```bash
-terraform destroy
+terraform -chdir=./infrastructure/terraform destroy
 ```
 
 ## Outputs
