@@ -8,11 +8,10 @@ The project creates a minimal VPC, one public subnet, an internet gateway,
 public routing, a security group, the EC2 instance, and an Elastic IP. SSH and
 HTTP are publicly exposed on TCP ports 22, 80, and 81. Opening SSH to the
 internet increases exposure; use a protected EC2 key pair. On first boot,
-user data installs Docker, Minikube, and kubectl, enables the Docker service, adds
-`ec2-user` to the `docker` group, clones this repository, starts Minikube with
-the Docker driver, builds both application images, and loads them into
-Minikube. It then applies `infrastructure/distributed-store.yml` and
-`infrastructure/monolith-store.yml`, each containing that store and its
+user data installs Docker, Minikube, and kubectl, enables the Docker service,
+adds `ec2-user` to the `docker` group, clones this repository, starts Minikube
+with the Docker driver, builds both application images, and loads them into
+Minikube. It applies the separate store manifests, each containing its
 dedicated nginx resources. The monolith runs as a single replica with no
 autoscaler. Distributed nginx is public on TCP 80; monolith nginx is public on
 TCP 81. The initial boot takes longer while images are built; wait for
@@ -57,9 +56,22 @@ terraform -chdir=./infrastructure/terraform apply
 Confirm the instance type's availability and pricing in the target AWS account
 before applying.
 
-After cloud-init finishes, reconnect over SSH. The stores are available through
-their dedicated nginx endpoints: distributed at `http://<public_ip>/` and
-monolith at `http://<public_ip>:81/`.
+After cloud-init finishes, reconnect over SSH. Distributed is available at
+`http://<public_ip>/`; monolith is available at `http://<public_ip>:81/`.
+
+To switch an already-running instance back to dedicated nginx, run on the EC2
+host:
+
+```bash
+cd ~/simplified-distributed-kv
+git pull --ff-only
+kubectl delete deployment,service,configmap store-nginx --ignore-not-found
+kubectl apply -f infrastructure/distributed-store.yml
+kubectl apply -f infrastructure/monolith-store.yml
+```
+
+This keeps the existing Minikube cluster and store data. The monolith will be
+reachable on port 81 if Minikube was started with the port 81 mapping.
 
 ## Load testing
 

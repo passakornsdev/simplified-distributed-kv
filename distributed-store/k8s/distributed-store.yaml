@@ -93,20 +93,20 @@ data:
   default.conf.template: |
     resolver ${DNS_SERVER} valid=5s ipv6=off;
 
-    upstream distributed_store {
-      zone distributed_store 64k;
-      server distributed-store-backend.${POD_NAMESPACE}.svc.cluster.local:8080 resolve;
-    }
-
     server {
       listen 8080;
+      set $distributed_store distributed-store-backend.${POD_NAMESPACE}.svc.cluster.local:8080;
+
+      location = /healthz {
+        return 200;
+      }
 
       location = /distributed {
         return 308 /distributed/;
       }
 
       location /distributed/ {
-        proxy_pass http://distributed_store/;
+        proxy_pass http://$distributed_store/;
         add_header X-Upstream-Addr $upstream_addr always;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -115,7 +115,7 @@ data:
       }
 
       location / {
-        proxy_pass http://distributed_store;
+        proxy_pass http://$distributed_store;
         add_header X-Upstream-Addr $upstream_addr always;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -168,7 +168,7 @@ spec:
             - containerPort: 8080
           readinessProbe:
             httpGet:
-              path: /
+              path: /healthz
               port: 8080
           volumeMounts:
             - name: nginx-config

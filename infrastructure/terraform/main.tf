@@ -96,14 +96,6 @@ resource "aws_security_group" "ssh" {
     cidr_blocks = ["0.0.0.0/0"]
   }
 
-  ingress {
-    description = "Public HTTP for monolith"
-    from_port   = 81
-    to_port     = 81
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
   egress {
     description = "Allow outbound traffic"
     from_port   = 0
@@ -150,15 +142,12 @@ resource "aws_instance" "main" {
       "$HOME/simplified-distributed-kv"
     cd "$HOME/simplified-distributed-kv"
 
-    minikube start --driver=docker \
-      --ports=0.0.0.0:80:30080 \
-      --ports=0.0.0.0:81:30081
+    minikube start --driver=docker --ports=0.0.0.0:80:30080
     docker build --tag monolith-store:latest monolith-store
     docker build --tag distributed-store:latest distributed-store
     minikube image load monolith-store:latest
     minikube image load distributed-store:latest
-    kubectl apply -f infrastructure/distributed-store.yml
-    kubectl apply -f infrastructure/monolith-store.yml
+    kubectl apply -f infrastructure/simplified-kv.yml
     curl -sL https://github.com/derailed/k9s/releases/latest/download/k9s_Linux_amd64.tar.gz | sudo tar xz -C /usr/local/bin k9s
     BOOTSTRAP
 

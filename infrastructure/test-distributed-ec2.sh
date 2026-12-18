@@ -28,8 +28,6 @@ case "$target" in
   http://*|https://*) ;;
   *) target="http://$target" ;;
 esac
-target="${target%/}"
-monolith_target="${target}:81"
 
 test_script="$script_dir/../distributed-store/scripts/test-keys.sh"
 
@@ -38,7 +36,7 @@ trap 'rm -f -- "$log_dir/distributed.log" "$log_dir/monolith.log"; rmdir -- "$lo
 
 "$test_script" "$target" distributed >"$log_dir/distributed.log" 2>&1 &
 distributed_pid=$!
-"$test_script" "$monolith_target" monolith >"$log_dir/monolith.log" 2>&1 &
+"$test_script" "$target" monolith >"$log_dir/monolith.log" 2>&1 &
 monolith_pid=$!
 
 distributed_status=0
