@@ -31,7 +31,7 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 512Mi
+              memory: 1024Mi
           readinessProbe:
             httpGet:
               path: /health/k8s
@@ -257,7 +257,7 @@ spec:
           resources:
             requests:
               cpu: 100m
-              memory: 512Mi
+              memory: 1024Mi
           readinessProbe:
             tcpSocket:
               port: 8080
