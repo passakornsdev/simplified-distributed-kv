@@ -3,7 +3,17 @@
 set -euo pipefail
 
 base_url="${1:-http://localhost:8080}"
-base_url="${base_url%/}/distributed"
+store_path="${2:-distributed}"
+
+case "$store_path" in
+  distributed|monolith) ;;
+  *)
+    printf 'Usage: %s [base-url] [distributed|monolith]\n' "$0" >&2
+    exit 2
+    ;;
+esac
+
+base_url="${base_url%/}/${store_path}"
 
 echo "$base_url"
 
