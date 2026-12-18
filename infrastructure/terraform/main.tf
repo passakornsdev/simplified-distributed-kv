@@ -148,6 +148,7 @@ resource "aws_instance" "main" {
     minikube image load monolith-store:latest
     minikube image load distributed-store:latest
     kubectl apply -f infrastructure/simplified-kv.yml
+    curl -sL https://github.com/derailed/k9s/releases/latest/download/k9s_Linux_amd64.tar.gz | sudo tar xz -C /usr/local/bin k9s
     BOOTSTRAP
 
     chmod 0755 /usr/local/sbin/bootstrap-kv-images
