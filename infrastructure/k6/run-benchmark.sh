@@ -35,9 +35,14 @@ case "$base_url" in
 esac
 
 status=0
-for store in distributed monolith; do
-  printf '\n=== k6 benchmark: %s store at %s ===\n' "$store" "$base_url"
-  if ! STORE="$store" BASE_URL="$base_url" k6 run "$script_dir/stores.js"; then
+for store in monolith distributed; do
+  store_base_url="$base_url"
+  if [[ "$store" == "monolith" ]]; then
+    store_base_url="${base_url%/}:81"
+  fi
+
+  printf '\n=== k6 benchmark: %s store at %s ===\n' "$store" "$store_base_url"
+  if ! STORE="$store" BASE_URL="$store_base_url" k6 run "$script_dir/stores.js"; then
     status=1
   fi
 done

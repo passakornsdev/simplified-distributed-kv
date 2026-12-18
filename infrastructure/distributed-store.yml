@@ -85,6 +85,31 @@ spec:
       port: 8080
       targetPort: 8080
 ---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: distributed-store
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: StatefulSet
+    name: distributed-store
+  minReplicas: 5
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 75
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 75
+---
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -98,26 +123,8 @@ data:
       server distributed-store-backend.${POD_NAMESPACE}.svc.cluster.local:8080 resolve;
     }
 
-    upstream monolith_store {
-      zone monolith_store 64k;
-      server monolith-store.${POD_NAMESPACE}.svc.cluster.local:8080 resolve;
-    }
-
     server {
       listen 8080;
-
-      location = /monolith {
-        return 308 /monolith/;
-      }
-
-      location /monolith/ {
-        proxy_pass http://monolith_store/;
-        add_header X-Upstream-Addr $upstream_addr always;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-      }
 
       location = /distributed {
         return 308 /distributed/;
@@ -185,8 +192,7 @@ spec:
           ports:
             - containerPort: 8080
           readinessProbe:
-            httpGet:
-              path: /
+            tcpSocket:
               port: 8080
           volumeMounts:
             - name: nginx-config
@@ -210,74 +216,3 @@ spec:
       port: 80
       targetPort: 8080
       nodePort: 30080
----
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: distributed-store
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: StatefulSet
-    name: distributed-store
-  minReplicas: 5
-  maxReplicas: 10
-  metrics:
-    - type: Resource
-      resource:
-        name: cpu
-        target:
-          type: Utilization
-          averageUtilization: 75
-    - type: Resource
-      resource:
-        name: memory
-        target:
-          type: Utilization
-          averageUtilization: 75
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: monolith-store
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: monolith-store
-  template:
-    metadata:
-      labels:
-        app: monolith-store
-    spec:
-      containers:
-        - name: monolith-store
-          image: monolith-store:latest
-          imagePullPolicy: IfNotPresent
-          ports:
-            - containerPort: 8080
-          resources:
-            requests:
-              cpu: 100m
-              memory: 512Mi
-          readinessProbe:
-            tcpSocket:
-              port: 8080
-            periodSeconds: 5
-          livenessProbe:
-            tcpSocket:
-              port: 8080
-            initialDelaySeconds: 30
-            periodSeconds: 10
----
-apiVersion: v1
-kind: Service
-metadata:
-  name: monolith-store
-spec:
-  selector:
-    app: monolith-store
-  ports:
-    - name: http
-      port: 8080
-      targetPort: 8080

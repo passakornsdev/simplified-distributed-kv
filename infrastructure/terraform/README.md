@@ -6,15 +6,17 @@ stable Elastic IP.
 
 The project creates a minimal VPC, one public subnet, an internet gateway,
 public routing, a security group, the EC2 instance, and an Elastic IP. SSH and
-HTTP are publicly exposed on TCP ports 22 and 80. Opening SSH to the internet
-increases exposure; use a protected EC2 key pair. On first boot, user data
-installs Docker, Minikube, and kubectl, enables the Docker service, adds
+HTTP are publicly exposed on TCP ports 22, 80, and 81. Opening SSH to the
+internet increases exposure; use a protected EC2 key pair. On first boot,
+user data installs Docker, Minikube, and kubectl, enables the Docker service, adds
 `ec2-user` to the `docker` group, clones this repository, starts Minikube with
 the Docker driver, builds both application images, and loads them into
-Minikube. It then applies `infrastructure/simplified-kv.yml`, which contains
-both store deployments: the distributed store and a single-replica monolith
-store with no autoscaler. The initial boot takes longer while images are built;
-wait for cloud-init to finish before using the instance.
+Minikube. It then applies `infrastructure/distributed-store.yml` and
+`infrastructure/monolith-store.yml`, each containing that store and its
+dedicated nginx resources. The monolith runs as a single replica with no
+autoscaler. Distributed nginx is public on TCP 80; monolith nginx is public on
+TCP 81. The initial boot takes longer while images are built; wait for
+cloud-init to finish before using the instance.
 
 ## Primitives
 
@@ -55,10 +57,9 @@ terraform -chdir=./infrastructure/terraform apply
 Confirm the instance type's availability and pricing in the target AWS account
 before applying.
 
-After cloud-init finishes, reconnect over SSH. The `monolith-store:latest` and
-`distributed-store:latest` images are then available in Minikube.
-The nginx service is reachable at `http://<public_ip>/`, with the monolith
-available at `/monolith/` and distributed-store routes preserved.
+After cloud-init finishes, reconnect over SSH. The stores are available through
+their dedicated nginx endpoints: distributed at `http://<public_ip>/` and
+monolith at `http://<public_ip>:81/`.
 
 ## Load testing
 
@@ -75,12 +76,11 @@ instance, pass its public IP or base URL:
 ./infrastructure/k6/run-benchmark.sh http://<public_ip>
 ```
 
-The distributed and monolith benchmarks run sequentially. Each VU repeatedly
-PUTs and GETs a new random key/value each iteration across stages of 10, 25,
-and 50 VUs (one minute per stage). This grows the in-memory stores for the
-duration of the benchmark. k6 reports request throughput, PUT/GET latency
-percentiles, and success rates; the script reports results without enforcing a
-success-rate threshold.
+The distributed and monolith ramp benchmarks run sequentially. Each VU
+repeatedly PUTs and GETs a new random key/value across one-minute stages that
+ramp to 200, 400, 600, 800, and 1000 VUs. This grows the in-memory stores for
+the duration of the benchmark. k6 reports request throughput, PUT/GET latency
+percentiles, and success rates without enforcing a success-rate threshold.
 
 ## Clean up
 
