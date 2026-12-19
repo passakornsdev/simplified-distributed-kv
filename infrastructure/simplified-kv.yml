@@ -91,7 +91,7 @@ metadata:
   name: distributed-store-nginx
 data:
   default.conf.template: |
-    resolver ${DNS_SERVER} valid=5s ipv6=off;
+    resolver ${DNS_SERVER} valid=1s ipv6=off;
 
     server {
       listen 8080;
