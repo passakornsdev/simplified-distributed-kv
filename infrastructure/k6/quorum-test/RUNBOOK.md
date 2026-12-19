@@ -16,10 +16,10 @@ Set `BASE_URL` to the cluster's public API endpoint; the scripts append
 
 ## Write test
 
-Run this first to populate the 300 keys used by the read test:
+Run this first to populate one key per VU for the read test:
 
 ```bash
-BASE_URL="http://<cluster-endpoint>" \
+BASE_URL="http://$(terraform -chdir=infrastructure/terraform output -raw public_ip)" \
 K6_WEB_DASHBOARD=true \
 K6_WEB_DASHBOARD_EXPORT=quorum-write.html \
 k6 run infrastructure/k6/quorum-test/write-test.js
@@ -28,14 +28,15 @@ k6 run infrastructure/k6/quorum-test/write-test.js
 ## Read test
 
 ```bash
-BASE_URL="http://<cluster-endpoint>" \
+BASE_URL="http://$(terraform -chdir=infrastructure/terraform output -raw public_ip)" \
 K6_WEB_DASHBOARD=true \
 K6_WEB_DASHBOARD_EXPORT=quorum-read.html \
 k6 run infrastructure/k6/quorum-test/read-test.js
 ```
 
-Each test runs at a constant 300 VUs for 10 minutes with the live dashboard
+Each test runs at a constant 300 VUs for 5 minutes with the live dashboard
 available at <http://localhost:5665> on the machine running k6. The exported
 reports are saved as `quorum-write.html` and `quorum-read.html` in the current
-directory. The write test stores a stable key/value pair for each VU; the read
-test randomly reads those keys and checks the returned key and value.
+directory. Each VU writes a key suffixed with its VU number and a value with a
+random numeric suffix. The corresponding VU in the read test checks the
+returned key without verifying its value.

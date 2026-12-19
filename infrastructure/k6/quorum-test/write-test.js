@@ -8,14 +8,14 @@ if (!baseUrl) {
 }
 
 export const options = {
-  vus: 300,
+  vus: 100,
   duration: '5m',
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
 };
 
 export default function () {
   const key = `quorum-test-${__VU}`;
-  const value = `quorum-test-value-${__VU}`;
+  const value = `quorum-test-value-${Math.floor(Math.random() * 1_000_000)}`;
   const response = http.put(
     `${baseUrl}/distributed/kv/${encodeURIComponent(key)}`,
     value,

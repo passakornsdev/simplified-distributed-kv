@@ -145,7 +145,7 @@ kind: Deployment
 metadata:
   name: distributed-store-nginx
 spec:
-  replicas: 1
+  replicas: 2
   selector:
     matchLabels:
       app: distributed-store-nginx
