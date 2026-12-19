@@ -1,0 +1,41 @@
+TOTAL RESULTS
+
+    checks_total.......: 1465650 1575.935405/s
+    checks_succeeded...: 92.18%  1351121 out of 1465650
+    checks_failed......: 7.81%   114529 out of 1465650
+
+    ✗ PUT returns 200
+      ↳  92% — ✓ 681610 / ✗ 51939
+    ✗ GET returns expected key and value
+      ↳  91% — ✓ 669511 / ✗ 62590
+
+    CUSTOM
+    get_latency....................: avg=735.514195 min=0       med=404.441  max=60053.588 p(90)=1426.423  p(95)=1678.293  p(99)=2522.592
+    get_requests...................: 732101  787.189224/s
+    get_success_rate...............: 91.45%  669511 out of 732101
+    put_latency....................: avg=711.691973 min=0       med=401.295  max=60342.177 p(90)=1420.4774 p(95)=1670.7566 p(99)=2452.57872
+    put_requests...................: 733549  788.746181/s
+    put_success_rate...............: 92.91%  681610 out of 733549
+    request_success_rate...........: 92.18%  1351121 out of 1465650
+
+    HTTP
+    http_req_duration..............: avg=723.59ms   min=0s      med=402.78ms max=1m0s      p(90)=1.42s     p(95)=1.67s     p(99)=2.48s
+      { expected_response:true }...: avg=596.19ms   min=31.55ms med=371.14ms max=35.9s     p(90)=1.37s     p(95)=1.62s     p(99)=2.14s
+    http_req_failed................: 7.81%   114529 out of 1465650
+    http_reqs......................: 1465650 1575.935405/s
+
+    EXECUTION
+    iteration_duration.............: avg=1.82s      min=65.19ms med=946.76ms max=1m35s     p(90)=2.75s     p(95)=3.23s     p(99)=33.05s
+    iterations.....................: 732101  787.189224/s
+    vus............................: 1505    min=3                  max=2999
+    vus_max........................: 3000    min=3000               max=3000
+
+    NETWORK
+    data_received..................: 393 MB  422 kB/s
+    data_sent......................: 231 MB  248 kB/s
+
+
+
+
+running (15m30.0s), 0000/3000 VUs, 732101 complete and 1505 interrupted iterations
+default ✓ [======================================] 1503/3000 VUs  15m0s

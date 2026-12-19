@@ -1,0 +1,64 @@
+passakornsukhawvadeekul@Passakorns-MacBook-Pro simplified-distributed-kv % BASE_URL="http://$(terraform -chdir=infrastructure/terraform output -raw public_ip)" \
+> STORE=monolith \
+> K6_WEB_DASHBOARD=true \
+> K6_WEB_DASHBOARD_EXPORT=monolith.html \
+> k6 run infrastructure/k6/stores.js
+
+         /\      Grafana   /‾‾/
+    /\  /  \     |\  __   /  /
+   /  \/    \    | |/ /  /   ‾‾\
+  /          \   |   (  |  (‾)  |
+ / __________ \  |_|\_\  \_____/
+
+
+     execution: local
+        script: infrastructure/k6/stores.js
+ web dashboard: http://127.0.0.1:5665
+        output: -
+
+     scenarios: (100.00%) 1 scenario, 100 max VUs, 5m30s max duration (incl. graceful stop):
+              * default: Up to 100 looping VUs for 5m0s over 1 stages (gracefulRampDown: 30s, gracefulStop: 30s)
+
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 285274 950.503875/s
+    checks_succeeded...: 43.90% 125245 out of 285274
+    checks_failed......: 56.09% 160029 out of 285274
+
+    ✗ PUT returns 200
+      ↳  44% — ✓ 63317 / ✗ 79320
+    ✗ GET returns expected key and value
+      ↳  43% — ✓ 61928 / ✗ 80709
+
+    CUSTOM
+    get_latency....................: avg=52.383369 min=29.427  med=41.328  max=332.48   p(90)=93.3964  p(95)=107.2984 p(99)=135.64256
+    get_requests...................: 142637 475.251938/s
+    get_success_rate...............: 43.41% 61928 out of 142637
+    put_latency....................: avg=52.376894 min=29.334  med=41.306  max=285.133  p(90)=93.2834  p(95)=107.1772 p(99)=136.10188
+    put_requests...................: 142637 475.251938/s
+    put_success_rate...............: 44.39% 63317 out of 142637
+    request_success_rate...........: 43.90% 125245 out of 285274
+
+    HTTP
+    http_req_duration..............: avg=52.38ms   min=29.33ms med=41.31ms max=332.48ms p(90)=93.34ms  p(95)=107.23ms p(99)=135.91ms
+      { expected_response:true }...: avg=38.19ms   min=29.33ms med=35.84ms max=168.06ms p(90)=47.53ms  p(95)=51.91ms  p(99)=62.33ms
+    http_req_failed................: 56.09% 160029 out of 285274
+    http_reqs......................: 285274 950.503875/s
+
+    EXECUTION
+    iteration_duration.............: avg=105.2ms   min=60.8ms  med=83.8ms  max=433.97ms p(90)=185.61ms p(95)=212.23ms p(99)=270.7ms
+    iterations.....................: 142637 475.251938/s
+    vus............................: 99     min=1                max=99
+    vus_max........................: 100    min=100              max=100
+
+    NETWORK
+    data_received..................: 90 MB  299 kB/s
+    data_sent......................: 43 MB  145 kB/s
+
+
+
+
+running (5m00.1s), 000/100 VUs, 142637 complete and 0 interrupted iterations
+default ✓ [======================================] 000/100 VUs  5m0s
