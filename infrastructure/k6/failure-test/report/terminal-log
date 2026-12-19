@@ -1,0 +1,32 @@
+ TOTAL RESULTS
+
+    checks_total.......: 2109002 3502.078149/s
+    checks_succeeded...: 96.97%  2045240 out of 2109002
+    checks_failed......: 3.02%   63762 out of 2109002
+
+    ✗ GET returns 200
+      ↳  96% — ✓ 1022620 / ✗ 31881
+    ✗ GET returns expected key and value
+      ↳  96% — ✓ 1022620 / ✗ 31881
+
+    HTTP
+    http_req_duration..............: avg=164.79ms min=30.87ms med=129.81ms max=3s    p(90)=290.4ms  p(95)=503.12ms p(99)=598.7ms
+      { expected_response:true }...: avg=145.24ms min=30.87ms med=123.3ms  max=1.37s p(90)=258.16ms p(95)=299.65ms p(99)=436.08ms
+    http_req_failed................: 6.49%   71080 out of 1093700
+    http_reqs......................: 1093700 1816.130507/s
+
+    EXECUTION
+    iteration_duration.............: avg=171.09ms min=30.92ms med=125.93ms max=3.59s p(90)=266.81ms p(95)=323.85ms p(99)=1.7s
+    iterations.....................: 1054501 1751.039075/s
+    vus............................: 87      min=87               max=300
+    vus_max........................: 300     min=300              max=300
+
+    NETWORK
+    data_received..................: 273 MB  453 kB/s
+    data_sent......................: 109 MB  181 kB/s
+
+
+
+
+running (10m02.2s), 000/300 VUs, 1054501 complete and 0 interrupted iterations
+default ✓ [======================================] 300 VUs  10m0s
