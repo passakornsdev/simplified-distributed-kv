@@ -36,7 +36,7 @@ k6 run infrastructure/k6/quorum-test/read-test.js
 
 Each test runs at a constant 300 VUs for 5 minutes with the live dashboard
 available at <http://localhost:5665> on the machine running k6. The exported
-reports are saved as `quorum-write.html` and `quorum-read.html` in the current
+reports are saved as `report/balance/quorum-write.html` and `quorum-read.html` in the current
 directory. Each VU writes a key suffixed with its VU number and a value with a
 random numeric suffix. The corresponding VU in the read test checks the
 returned key without verifying its value.

@@ -1,0 +1,29 @@
+  █ TOTAL RESULTS
+
+    checks_total.......: 605773  2018.812808/s
+    checks_succeeded...: 100.00% 605773 out of 605773
+    checks_failed......: 0.00%   0 out of 605773
+
+    ✓ PUT returns 200
+
+    HTTP
+    http_req_duration..............: avg=49.34ms min=31.71ms med=48.05ms max=2.08s p(90)=59.02ms p(95)=63.24ms p(99)=73.01ms
+      { expected_response:true }...: avg=49.34ms min=31.71ms med=48.05ms max=2.08s p(90)=59.02ms p(95)=63.24ms p(99)=73.01ms
+    http_req_failed................: 0.00%  0 out of 605773
+    http_reqs......................: 605773 2018.812808/s
+
+    EXECUTION
+    iteration_duration.............: avg=49.51ms min=31.83ms med=48.18ms max=2.08s p(90)=59.2ms  p(95)=63.49ms p(99)=73.77ms
+    iterations.....................: 605773 2018.812808/s
+    vus............................: 100    min=100         max=100
+    vus_max........................: 100    min=100         max=100
+
+    NETWORK
+    data_received..................: 149 MB 496 kB/s
+    data_sent......................: 101 MB 337 kB/s
+
+
+
+
+running (5m00.1s), 000/100 VUs, 605773 complete and 0 interrupted iterations
+default ✓ [======================================] 100 VUs  5m0s
