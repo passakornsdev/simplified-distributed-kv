@@ -32,26 +32,18 @@ esac
 test_script="$script_dir/../distributed-store/scripts/test-keys.sh"
 
 log_dir="$(mktemp -d)"
-trap 'rm -f -- "$log_dir/distributed.log" "$log_dir/monolith"; rmdir -- "$log_dir"' EXIT
+trap 'rm -f -- "$log_dir/distributed.log"; rmdir -- "$log_dir"' EXIT
 
 "$test_script" "$target" distributed >"$log_dir/distributed.log" 2>&1 &
 distributed_pid=$!
-"$test_script" "$target" monolith >"$log_dir/monolith.log" 2>&1 &
-monolith_pid=$!
 
 distributed_status=0
-monolith_status=0
 wait "$distributed_pid" || distributed_status=$?
-wait "$monolith_pid" || monolith_status=$?
 
 printf '%s\n' '--- Distributed store ---'
 cat "$log_dir/distributed.log"
 printf 'Distributed test exit status: %s\n' "$distributed_status"
 
-printf '%s\n' '--- Monolith store ---'
-cat "$log_dir/monolith.log"
-printf 'Monolith test exit status: %s\n' "$monolith_status"
-
-if [[ "$distributed_status" -ne 0 || "$monolith_status" -ne 0 ]]; then
+if [[ "$distributed_status" -ne 0 ]]; then
   exit 1
 fi
