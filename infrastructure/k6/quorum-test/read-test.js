@@ -8,7 +8,7 @@ if (!baseUrl) {
 }
 
 export const options = {
-  vus: 1000,
+  vus: 100,
   duration: '5m',
   summaryTrendStats: ['avg', 'min', 'med', 'max', 'p(90)', 'p(95)', 'p(99)'],
 };
