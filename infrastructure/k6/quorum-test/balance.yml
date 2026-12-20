@@ -25,7 +25,7 @@ spec:
                   fieldPath: metadata.name
             - name: SPRING_APPLICATION_JSON
               value: >-
-                {"env": "k8s", "REPLICATION_FACTOR": "5", "WRITE_QUORUM": "3", "READ_QUORUM": "3", "kv":{"node-id":"${POD_NAME}","membership":{"self-url":"http://${POD_NAME}.distributed-store:8080","seed-urls":["http://distributed-store-0.distributed-store:8080","http://distributed-store-1.distributed-store:8080","http://distributed-store-2.distributed-store:8080","http://distributed-store-3.distributed-store:8080","http://distributed-store-4.distributed-store:8080"]}},"logging":{"level":{"edu.uw.tcss5622.distributed_store":"INFO"}}}
+                {"env": "k8s", "REPLICATION_FACTOR": "7", "WRITE_QUORUM": "4", "READ_QUORUM": "4", "kv":{"node-id":"${POD_NAME}","membership":{"self-url":"http://${POD_NAME}.distributed-store:8080","seed-urls":["http://distributed-store-0.distributed-store:8080","http://distributed-store-1.distributed-store:8080","http://distributed-store-2.distributed-store:8080","http://distributed-store-3.distributed-store:8080","http://distributed-store-4.distributed-store:8080"]}},"logging":{"level":{"edu.uw.tcss5622.distributed_store":"INFO"}}}
           ports:
             - containerPort: 8080
           resources:
