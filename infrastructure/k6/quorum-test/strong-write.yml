@@ -4,7 +4,7 @@ metadata:
   name: distributed-store
 spec:
   serviceName: distributed-store
-  replicas: 7
+  replicas: 5
   podManagementPolicy: Parallel
   selector:
     matchLabels:
